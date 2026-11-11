@@ -777,6 +777,268 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "jlc:4D02WGJ0221TCE"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "RN"
+				(at 0 7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "4D02WGJ0221TCE"
+				(at 0 -7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "Resistor_SMD:R_Array_Convex_4x0402"
+				(at 0 -10.16 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://lcsc.com/product-detail/Resistor-Networks-Arrays_UNI-ROYAL-Uniroyal-Elec-4D02WGJ0221TCE_C25498.html"
+				(at 0 -12.7 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Manufacturer" "UNI-ROYAL(厚声)"
+				(at 0 -15.24 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "MPN" "4D02WGJ0221TCE"
+				(at 0 -17.78 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "LCSC Part" "C25498"
+				(at 0 -20.32 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "Resistor Networks & Arrays"
+				(at 0 -22.86 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_description" "220Ω ±5% 4 isolated resistors 0402x4"
+				(at 0 -25.4 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "4D02WGJ0221TCE_0_1"
+				(rectangle
+					(start -2.54 5.08)
+					(end 2.54 -5.08)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin passive line
+					(at -5.08 3.81 0)
+					(length 2.54)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 1.27 0)
+					(length 2.54)
+					(name "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -1.27 0)
+					(length 2.54)
+					(name "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -3.81 0)
+					(length 2.54)
+					(name "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 3.81 180)
+					(length 2.54)
+					(name "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 1.27 180)
+					(length 2.54)
+					(name "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 -1.27 180)
+					(length 2.54)
+					(name "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 -3.81 180)
+					(length 2.54)
+					(name "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "jlc:0402WGF1001TCE"
 			(exclude_from_sim no)
 			(in_bom yes)
@@ -13042,16 +13304,6 @@
 		(uuid "04364748-8ad4-56c1-bc87-4d9f8e4aa9df")
 	)
 	(label "HDMI_CK_N"
-		(at 469.9 361.95 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "04999ef3-57ac-4ca0-9133-95e8f7f37655")
-	)
-	(label "HDMI_CK_N"
 		(at 508 252.73 0)
 		(effects
 			(font
@@ -13951,7 +14203,7 @@
 		)
 		(uuid "4a4163d6-1041-56ab-948f-51620c02a334")
 	)
-	(label "HDMI_D0_P"
+	(label "HSTX_D0_P"
 		(at 200.66 113.03 0)
 		(effects
 			(font
@@ -14021,16 +14273,6 @@
 		)
 		(uuid "5027774f-cf29-5f05-b24b-51c710fec8f6")
 	)
-	(label "HDMI_D0_P"
-		(at 462.28 323.85 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "516c7ae9-3c13-4be1-9699-efd5ac804e6c")
-	)
 	(label "BADGE_IRQ"
 		(at 200.66 133.35 0)
 		(effects
@@ -14060,16 +14302,6 @@
 			(justify left bottom)
 		)
 		(uuid "529dada7-0fd1-5a7d-9b2c-a68022df7313")
-	)
-	(label "HDMI_D0_P"
-		(at 469.9 323.85 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "530aa0a5-bd07-4fbc-a018-24cf0c8c72b8")
 	)
 	(label "XOUT_XTAL"
 		(at 101.6 95.25 180)
@@ -14141,7 +14373,7 @@
 		)
 		(uuid "5749139d-e024-58bf-aad4-4a612896e495")
 	)
-	(label "HDMI_CK_P"
+	(label "HSTX_CK_P"
 		(at 200.66 102.87 0)
 		(effects
 			(font
@@ -14351,7 +14583,7 @@
 		)
 		(uuid "6824888c-f4be-5f35-8719-ce8cee7d5265")
 	)
-	(label "HDMI_D2_P"
+	(label "HSTX_D2_P"
 		(at 200.66 97.79 0)
 		(effects
 			(font
@@ -14410,16 +14642,6 @@
 			(justify left bottom)
 		)
 		(uuid "6cc1d051-3769-52e2-9275-98f1ab2604fd")
-	)
-	(label "HDMI_CK_P"
-		(at 469.9 349.25 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "6dd4956d-9b1d-4682-be8e-147223e6ca11")
 	)
 	(label "V5_HDMI"
 		(at 617.22 88.9 270)
@@ -14732,16 +14954,6 @@
 		(uuid "8b2ca9a9-fb99-56c7-94c2-3054c8aee8c0")
 	)
 	(label "HDMI_D1_P"
-		(at 462.28 298.45 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "8b4c6672-4264-492e-869f-a62d03991564")
-	)
-	(label "HDMI_D1_P"
 		(at 486.41 220.98 180)
 		(effects
 			(font
@@ -14750,16 +14962,6 @@
 			(justify right bottom)
 		)
 		(uuid "8caab9c7-a6f0-5c92-9ac1-d7895c3ebf5f")
-	)
-	(label "HDMI_CK_N"
-		(at 462.28 361.95 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "939a70c0-64cd-4ccc-9620-c9426fd8e72a")
 	)
 	(label "DVDD"
 		(at 171.45 44.45 90)
@@ -14860,16 +15062,6 @@
 			(justify right bottom)
 		)
 		(uuid "99447707-fe51-50de-a66a-350353e7b9c2")
-	)
-	(label "HDMI_D0_N"
-		(at 469.9 336.55 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "99ecc733-8606-4154-bdfa-eee0b7f79dc7")
 	)
 	(label "GND"
 		(at 129.54 177.8 0)
@@ -15060,16 +15252,6 @@
 			(justify left bottom)
 		)
 		(uuid "aa0791cd-72e8-5503-914e-f1f3bc2adaca")
-	)
-	(label "HDMI_CK_P"
-		(at 462.28 349.25 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "aa4360b8-2ab3-456a-a951-0da7e7acd7c6")
 	)
 	(label "QWIIC_PU"
 		(at 631.19 435.61 180)
@@ -15311,7 +15493,7 @@
 		)
 		(uuid "b76f8dab-0e53-5f93-a117-196420534e61")
 	)
-	(label "HDMI_D1_N"
+	(label "HSTX_D1_N"
 		(at 200.66 110.49 0)
 		(effects
 			(font
@@ -15461,16 +15643,6 @@
 		)
 		(uuid "bf27b29e-72bf-54df-b8c6-a166b6ba4608")
 	)
-	(label "HDMI_D0_N"
-		(at 462.28 336.55 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "c109088b-22c9-4d42-9b94-1843b503bce0")
-	)
 	(label "GND"
 		(at 163.83 464.82 180)
 		(effects
@@ -15541,16 +15713,6 @@
 		)
 		(uuid "c571a105-7462-5a52-8010-2944f1063980")
 	)
-	(label "HDMI_D2_N"
-		(at 462.28 285.75 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "c5d21a9e-0db0-4f72-b0cb-bf4261d95322")
-	)
 	(label "GND"
 		(at 74.93 218.44 0)
 		(effects
@@ -15611,7 +15773,7 @@
 		)
 		(uuid "cdb66849-439d-599a-8847-8da64ebc58ea")
 	)
-	(label "HDMI_CK_N"
+	(label "HSTX_CK_N"
 		(at 200.66 105.41 0)
 		(effects
 			(font
@@ -15620,16 +15782,6 @@
 			(justify left bottom)
 		)
 		(uuid "ce968096-8af0-5053-85cd-ec22e99be7b6")
-	)
-	(label "HDMI_D1_N"
-		(at 469.9 311.15 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "ceec6edb-466f-414b-b480-a2e0c5d8dda4")
 	)
 	(label "LED2_A"
 		(at 697.23 48.26 0)
@@ -15771,7 +15923,7 @@
 		)
 		(uuid "d43f3511-eaa4-5d17-81c6-74dffd9959b6")
 	)
-	(label "HDMI_D0_N"
+	(label "HSTX_D0_N"
 		(at 200.66 115.57 0)
 		(effects
 			(font
@@ -15781,7 +15933,7 @@
 		)
 		(uuid "d5308275-e088-5ac8-b0d7-587935193aec")
 	)
-	(label "HDMI_D1_P"
+	(label "HSTX_D1_P"
 		(at 200.66 107.95 0)
 		(effects
 			(font
@@ -15801,7 +15953,7 @@
 		)
 		(uuid "d929f4f9-9d45-5bc2-a10c-78dde701d7d9")
 	)
-	(label "HDMI_D2_N"
+	(label "HSTX_D2_N"
 		(at 200.66 100.33 0)
 		(effects
 			(font
@@ -15820,16 +15972,6 @@
 			(justify left bottom)
 		)
 		(uuid "db949e8f-870e-5dd0-800c-ce273887f87c")
-	)
-	(label "HDMI_D2_P"
-		(at 469.9 276.86 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "dbacb727-c9e9-4ba7-ba2f-fc9766711de4")
 	)
 	(label "USB_CONN_DN"
 		(at 204.47 482.6 180)
@@ -15930,16 +16072,6 @@
 			(justify left bottom)
 		)
 		(uuid "e48081e0-837d-5ed9-ab53-27348bdd8cd6")
-	)
-	(label "HDMI_D2_P"
-		(at 462.28 276.86 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "e68381d0-4426-47b2-ba31-86797143e8e0")
 	)
 	(label "XOUT"
 		(at 114.3 107.95 0)
@@ -16111,16 +16243,6 @@
 		)
 		(uuid "f262a6f8-15e0-5b8a-ae08-e1e41006b63b")
 	)
-	(label "HDMI_D2_N"
-		(at 469.9 285.75 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "f2762ee4-9de8-4738-87f8-f15142913874")
-	)
 	(label "VBUS"
 		(at 97.79 466.09 90)
 		(effects
@@ -16150,16 +16272,6 @@
 			(justify left bottom)
 		)
 		(uuid "f6115da6-59b1-5e9d-96cc-20e97c153ee4")
-	)
-	(label "HDMI_D1_N"
-		(at 462.28 311.15 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "f6c2dc73-9c51-439e-904d-e1b78440a542")
 	)
 	(label "+3V3"
 		(at 684.53 275.59 180)
@@ -16220,16 +16332,6 @@
 			(justify right bottom)
 		)
 		(uuid "fcc11143-703b-5f82-8362-897b969a1cd0")
-	)
-	(label "HDMI_D1_P"
-		(at 469.9 298.45 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "fe1c6596-32f7-48dc-846d-128d902f2e48")
 	)
 	(label "HPD_SENSE"
 		(at 200.66 72.39 0)
@@ -18908,88 +19010,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:R")
-		(at 466.09 311.15 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "33a4b88a-58c5-4267-9262-a5a5b003ac93")
-		(property "Reference" "R24"
-			(at 464.8199 308.61 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "270"
-			(at 467.3599 308.61 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "jlc:R0402"
-			(at 466.09 312.928 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 466.09 311.15 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 466.09 311.15 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "cece5167-8dae-43cf-a43d-5dbd8ba4242a")
-		)
-		(pin "1"
-			(uuid "426b698c-f6ff-4e6a-b446-5727d2c6f1bc")
-		)
-		(instances
-			(project "rp2350-hdmi-hexpansion"
-				(path "/fb9bfa6e-c44d-469c-aa90-8ec28bcdf17f"
-					(reference "R24")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "jlc:SM04B-SRSS-TB")
 		(at 684.53 434.34 90)
 		(unit 1)
@@ -21436,88 +21456,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:R")
-		(at 466.09 336.55 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "5fa1a853-3f09-46cc-bedf-9fd158fe6291")
-		(property "Reference" "R22"
-			(at 464.8199 334.01 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "270"
-			(at 467.3599 334.01 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "jlc:R0402"
-			(at 466.09 338.328 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 466.09 336.55 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 466.09 336.55 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "25f7e468-ae25-4a28-b29c-afc6918bfd5f")
-		)
-		(pin "1"
-			(uuid "3501dbf7-25f8-4bea-9db1-7972a00986e7")
-		)
-		(instances
-			(project "rp2350-hdmi-hexpansion"
-				(path "/fb9bfa6e-c44d-469c-aa90-8ec28bcdf17f"
-					(reference "R22")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "jlc:0402WGF1002TCE")
 		(at 721.36 274.32 0)
 		(unit 1)
@@ -22128,88 +22066,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:R")
-		(at 466.09 276.86 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "6f359223-8644-49b8-9b39-13f971ee752e")
-		(property "Reference" "R27"
-			(at 464.8199 274.32 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "270"
-			(at 467.3599 274.32 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "jlc:R0402"
-			(at 466.09 278.638 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 466.09 276.86 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 466.09 276.86 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "dee0a112-d89f-4aca-ad09-f408ea18b180")
-		)
-		(pin "1"
-			(uuid "0691b6bc-f8d4-4a7a-964f-76974deec238")
-		)
-		(instances
-			(project "rp2350-hdmi-hexpansion"
-				(path "/fb9bfa6e-c44d-469c-aa90-8ec28bcdf17f"
-					(reference "R27")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Mechanical:MountingHole_Pad")
 		(at 657.86 85.09 0)
 		(unit 1)
@@ -22435,88 +22291,6 @@
 			(project "rp2350-hdmi-hexpansion"
 				(path "/fb9bfa6e-c44d-469c-aa90-8ec28bcdf17f"
 					(reference "R11")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 466.09 285.75 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "72a31631-99d9-433a-a590-719f2fe12100")
-		(property "Reference" "R26"
-			(at 464.8199 283.21 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "270"
-			(at 467.3599 283.21 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "jlc:R0402"
-			(at 466.09 287.528 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 466.09 285.75 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 466.09 285.75 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "d2f3ce81-5ebe-4889-87ce-0201d7864ecd")
-		)
-		(pin "1"
-			(uuid "8cae4b05-566f-4629-86df-572596d97134")
-		)
-		(instances
-			(project "rp2350-hdmi-hexpansion"
-				(path "/fb9bfa6e-c44d-469c-aa90-8ec28bcdf17f"
-					(reference "R26")
 					(unit 1)
 				)
 			)
@@ -25748,88 +25522,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:R")
-		(at 466.09 349.25 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "af892aec-9bca-40c4-86fd-bac9049c2301")
-		(property "Reference" "R21"
-			(at 464.8199 346.71 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "270"
-			(at 467.3599 346.71 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "jlc:R0402"
-			(at 466.09 351.028 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 466.09 349.25 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 466.09 349.25 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "aa340b31-9d2f-4803-88b9-6930108994dd")
-		)
-		(pin "1"
-			(uuid "c7f667d6-f2d6-4fb6-93af-b6459d37a14d")
-		)
-		(instances
-			(project "rp2350-hdmi-hexpansion"
-				(path "/fb9bfa6e-c44d-469c-aa90-8ec28bcdf17f"
-					(reference "R21")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:GND")
 		(at 255.27 302.26 0)
 		(unit 1)
@@ -25902,88 +25594,6 @@
 			(project "rp2350-hdmi-hexpansion"
 				(path "/fb9bfa6e-c44d-469c-aa90-8ec28bcdf17f"
 					(reference "#PWR019")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 466.09 298.45 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "afe190c3-c947-457f-ab83-da1f2e2b09c4")
-		(property "Reference" "R25"
-			(at 464.8199 295.91 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "270"
-			(at 467.3599 295.91 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "jlc:R0402"
-			(at 466.09 300.228 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 466.09 298.45 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 466.09 298.45 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "af7f5405-273b-413f-bd8a-5e6b2faa6f0a")
-		)
-		(pin "1"
-			(uuid "8a7dff01-2e7e-483b-a617-9ad4c4542dd8")
-		)
-		(instances
-			(project "rp2350-hdmi-hexpansion"
-				(path "/fb9bfa6e-c44d-469c-aa90-8ec28bcdf17f"
-					(reference "R25")
 					(unit 1)
 				)
 			)
@@ -27388,88 +26998,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:R")
-		(at 466.09 361.95 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "c9b8d497-89e1-436f-a1e2-08514df0aaa8")
-		(property "Reference" "R5"
-			(at 464.8199 359.41 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "270"
-			(at 467.3599 359.41 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "jlc:R0402"
-			(at 466.09 363.728 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 466.09 361.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 466.09 361.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "4fa5d1c1-16c3-4c90-8d16-adac6bef3fa0")
-		)
-		(pin "1"
-			(uuid "3a8ff579-4adf-4267-8096-701448eba04a")
-		)
-		(instances
-			(project "rp2350-hdmi-hexpansion"
-				(path "/fb9bfa6e-c44d-469c-aa90-8ec28bcdf17f"
-					(reference "R5")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "jlc:CL21A226MAQNNNE")
 		(at 543.56 60.96 0)
 		(unit 1)
@@ -27586,88 +27114,6 @@
 			(project "rp2350-hdmi-hexpansion"
 				(path "/fb9bfa6e-c44d-469c-aa90-8ec28bcdf17f"
 					(reference "C26")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 466.09 323.85 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "cfec1a9b-0cfe-4b92-883c-5ce4088fd7ea")
-		(property "Reference" "R23"
-			(at 464.8199 321.31 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "270"
-			(at 467.3599 321.31 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "jlc:R0402"
-			(at 466.09 325.628 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 466.09 323.85 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 466.09 323.85 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "04314484-5f1e-4d06-80bc-b68709513c19")
-		)
-		(pin "1"
-			(uuid "ce774b7c-c379-4840-8a98-b9a958df3820")
-		)
-		(instances
-			(project "rp2350-hdmi-hexpansion"
-				(path "/fb9bfa6e-c44d-469c-aa90-8ec28bcdf17f"
-					(reference "R23")
 					(unit 1)
 				)
 			)
@@ -30544,6 +29990,426 @@
 				)
 			)
 		)
+	)
+	(symbol
+		(lib_id "jlc:4D02WGJ0221TCE")
+		(at 466.09 290.83 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "3ccfb4fc-e226-4ee5-8f81-4888d92475ad")
+		(property "Reference" "RN1"
+			(at 466.09 283.21 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "220R x4"
+			(at 466.09 298.45 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_Array_Convex_4x0402"
+			(at 466.09 290.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://lcsc.com/product-detail/Resistor-Networks-Arrays_UNI-ROYAL-Uniroyal-Elec-4D02WGJ0221TCE_C25498.html"
+			(at 466.09 290.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 466.09 290.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "UNI-ROYAL(厚声)"
+			(at 466.09 290.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "4D02WGJ0221TCE"
+			(at 466.09 290.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" "C25498"
+			(at 466.09 290.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "cef21073-a2c6-4d14-bce1-56f7a96d28a9")
+		)
+		(pin "2"
+			(uuid "22604db7-b693-4ae4-8050-1e8df3bf0921")
+		)
+		(pin "3"
+			(uuid "5839828e-dbde-4745-a6c3-2aaf3e3254c3")
+		)
+		(pin "4"
+			(uuid "dc339eab-9775-468f-90fa-b7b8a7ad494b")
+		)
+		(pin "5"
+			(uuid "163aecb3-7730-4af5-a9e5-167c18e4108e")
+		)
+		(pin "6"
+			(uuid "f12bc92e-df2b-4b60-ba27-fc08004255e1")
+		)
+		(pin "7"
+			(uuid "598fcbec-9352-4289-a184-a5f65a32aee0")
+		)
+		(pin "8"
+			(uuid "e46c5d94-f772-4397-bcbf-9acfaa0f4456")
+		)
+		(instances
+			(project "rp2350-hdmi-hexpansion"
+				(path "/fb9bfa6e-c44d-469c-aa90-8ec28bcdf17f"
+					(reference "RN1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "HSTX_D2_P"
+		(at 461.01 287.02 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "65f550cf-039e-40b9-8143-1c29954b6d81")
+	)
+	(label "HDMI_D2_P"
+		(at 471.17 287.02 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "cd21ce00-7550-43f3-ab70-ecaf0f095850")
+	)
+	(label "HSTX_D2_N"
+		(at 461.01 289.56 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "56aaac77-5650-4e03-86ef-495f363cde15")
+	)
+	(label "HDMI_D2_N"
+		(at 471.17 289.56 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "b2654372-29eb-4acf-97f0-16546285e618")
+	)
+	(label "HSTX_D1_P"
+		(at 461.01 292.1 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "e9b8e327-1352-4d56-bc5a-d67a263019fb")
+	)
+	(label "HDMI_D1_P"
+		(at 471.17 292.1 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "7b77db2c-3a4b-4e79-9e2c-05fef402e55a")
+	)
+	(label "HSTX_D1_N"
+		(at 461.01 294.64 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "52974678-8970-4007-b0d0-7710619dae47")
+	)
+	(label "HDMI_D1_N"
+		(at 471.17 294.64 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "2909fbc2-86e6-4c83-9cfb-b4e61b6cd604")
+	)
+	(symbol
+		(lib_id "jlc:4D02WGJ0221TCE")
+		(at 466.09 320.04 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "7d7fa80c-e564-451b-9b36-91e5be4369c3")
+		(property "Reference" "RN2"
+			(at 466.09 312.42 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "220R x4"
+			(at 466.09 327.66 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_Array_Convex_4x0402"
+			(at 466.09 320.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://lcsc.com/product-detail/Resistor-Networks-Arrays_UNI-ROYAL-Uniroyal-Elec-4D02WGJ0221TCE_C25498.html"
+			(at 466.09 320.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 466.09 320.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "UNI-ROYAL(厚声)"
+			(at 466.09 320.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "4D02WGJ0221TCE"
+			(at 466.09 320.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" "C25498"
+			(at 466.09 320.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "46c98ce8-fb53-4081-b526-955844b365d1")
+		)
+		(pin "2"
+			(uuid "51c20efd-5c90-47b6-b6a0-88ef0cfba09b")
+		)
+		(pin "3"
+			(uuid "aa011e45-fd39-42e9-9ad1-f90cf940d8d5")
+		)
+		(pin "4"
+			(uuid "1aab7ebf-ece4-4199-bbc1-766a44a41263")
+		)
+		(pin "5"
+			(uuid "2c2e8675-f4de-4355-a82d-9ee2e7fe96c1")
+		)
+		(pin "6"
+			(uuid "eac2b1f5-9074-4caa-baea-a3ee0026e553")
+		)
+		(pin "7"
+			(uuid "4fd4cdde-1dc4-40d2-acc0-165141606e84")
+		)
+		(pin "8"
+			(uuid "417b4d09-3f1e-4144-b1ae-1c901faf896d")
+		)
+		(instances
+			(project "rp2350-hdmi-hexpansion"
+				(path "/fb9bfa6e-c44d-469c-aa90-8ec28bcdf17f"
+					(reference "RN2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "HSTX_D0_P"
+		(at 461.01 316.23 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "fa4def33-ca15-49ac-9fb6-f44fc671b15b")
+	)
+	(label "HDMI_D0_P"
+		(at 471.17 316.23 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "973324c9-b32c-4c19-a114-8da10d0acba8")
+	)
+	(label "HSTX_D0_N"
+		(at 461.01 318.77 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "5af9e7ae-5094-450f-a332-682ee60706cb")
+	)
+	(label "HDMI_D0_N"
+		(at 471.17 318.77 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "1b60a5f2-475f-478f-85c8-2b0078f0dcfd")
+	)
+	(label "HSTX_CK_P"
+		(at 461.01 321.31 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "233f4981-3274-428d-a37f-cb0d85ff5c5c")
+	)
+	(label "HDMI_CK_P"
+		(at 471.17 321.31 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "43bdc6d2-92de-42e0-8de5-6b5de76a5c4f")
+	)
+	(label "HSTX_CK_N"
+		(at 461.01 323.85 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "b835b867-f847-48e7-9b5c-6aadba018edd")
+	)
+	(label "HDMI_CK_N"
+		(at 471.17 323.85 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "fd01a39f-0058-492d-8013-39452c128616")
 	)
 	(sheet_instances
 		(path "/"

@@ -567,6 +567,10 @@
       {
         "netclass": "HDMI_TMDS",
         "pattern": "*TMDS*"
+      },
+      {
+        "netclass": "HDMI_TMDS",
+        "pattern": "*HSTX_*"
       }
     ]
   },

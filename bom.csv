@@ -45,4 +45,5 @@ Item,Designator,Description,Value,MPN,LCSC,Footprint,Qty,JLC_Type,UnitUSD_10boar
 45,JP1,Qwiic pull-up solder jumper,Qwiic pull-ups,,,SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm,1,,,,,"Bare copper jumper, cut to remove Qwiic pull-ups"
 46,"R48,R49,R50",Resistor,4.7k,0402WGF4701TCE,C25900,R0402,3,Basic,0.0011,0.0033,,
 47,"C13,C14","Regulator caps (0603, room for a trace between)",4.7uF,CL10A475KO8NNNC,C19666,C0603,2,,,,,Replaces 0402 C23733; price/JLC type not checked
+48,"RN1,RN2",HSTX/TMDS series resistor arrays (4 x 0402),220R x4,4D02WGJ0221TCE,C25498,R_Array_Convex_4x0402,2,,,,,JLC type/price not checked
 ,,"Totals per board: fitted, JLC-assembled parts only",,,,,80,,,5.11,,Unit prices at the 10-board quantity tier
