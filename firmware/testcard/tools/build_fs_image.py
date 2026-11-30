@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Builds the LittleFS2 image packed into the RP2350's emulated EEPROM
-# (rp2350-hdmi-hexpansion testcard firmware) and emits it as a C byte
+# (tildagon-HDMI-hextension testcard firmware) and emits it as a C byte
 # array, src/fs_image.h, for main.c to memcpy into the eeprom buffer at
 # fs_offset. The generated header is checked in like any other generated
 # artifact, not rebuilt by CMake (keeps the C build reproducible without

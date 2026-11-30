@@ -1,4 +1,7 @@
-# Hexi-GFX — RP2350 HDMI Hexpansion for the EMF Tildagon Badge
+# HDMI-hextension — RP2350 HDMI Hexpansion for the EMF Tildagon Badge
+
+**Prototype.** Formerly called Hexi-GFX; that name still appears in the history
+notes, the schematic title and some test firmware.
 
 A Tildagon hexpansion that mirrors the EMF badge's 240×240 round screen onto a
 real HDMI/DVI monitor — an RP2350 drives the video over HSTX, pixel-doubled and
@@ -139,8 +142,8 @@ CK = GP14/15, "+" on the even GPIO).
 
 A step-by-step hardware build and flashing guide for this variant is in
 [`docs/index.md`](docs/index.md), also published at
-<https://corteil.github.io/rp2350-hdmi-hexpansion/>. A prebuilt UF2 is on the
-[`pico2-v3` release](https://github.com/Corteil/rp2350-hdmi-hexpansion/releases/tag/pico2-v3).
+<https://corteil.github.io/tildagon-HDMI-hextension/>. A prebuilt UF2 is on the
+[`pico2-v3` release](https://github.com/Corteil/tildagon-HDMI-hextension/releases/tag/pico2-v3).
 
 Notes from bring-up:
 

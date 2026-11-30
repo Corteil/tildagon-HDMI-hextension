@@ -407,7 +407,7 @@ Getting a real, correct image out of this took three more real, hardware-confirm
 on top of everything above -- each one looked like a plausible complete fix on its own, and
 each was wrong or incomplete in a way only real hardware revealed:
 
-1. **Wrong colours.** `undo_madctl_bgr()` (ported from `spaceagon-display-tap`'s
+1. **Wrong colours.** `undo_madctl_bgr()` (ported from `tildagon-spaceagon-display-tap`'s
    `phase3-merged`, where it belongs) turned out to be a mistaken port: that fix compensates
    for the *real GC9A01 panel hardware* reinterpreting Red/Blue when `MADCTL_BGR` is set --
    relevant only when physically sniffing the wire between the badge and that real panel.

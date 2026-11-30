@@ -1,4 +1,4 @@
-// Hexi-GFX end-to-end link test (rp2350-hdmi-hexpansion, VID=0x1969
+// Hexi-GFX end-to-end link test (tildagon-HDMI-hextension, VID=0x1969
 // PID=0x4544): the first firmware combining every Phase 0 piece into
 // one image and one demonstration -- see ../../../README.md section 8.
 //
@@ -173,7 +173,7 @@ static void fill_static_noise(void) {
 // shown while waiting for the badge to stream its first full frame,
 // distinct from fill_static_noise() above ("no signal" -- the link was
 // working and has since gone quiet). Ported verbatim (same tables, same
-// rasterisation) from spaceagon-display-tap's firmware/phase3-merged/,
+// rasterisation) from tildagon-spaceagon-display-tap's firmware/phase3-merged/,
 // which uses this same pattern for the same purpose on the same
 // framebuf geometry (240 source rows x 480 doubled-word columns).
 static const uint16_t bar_colours[8] = {
@@ -500,7 +500,7 @@ static void hstx_dvi_init(void) {
     // plain CPU access, but does nothing to arbitrate BETWEEN two
     // competing DMA channels -- explicit per-channel priority is the
     // actual fix, same pattern (and same justification) as
-    // spaceagon-display-tap's firmware/phase3-merged/ used for its own
+    // tildagon-spaceagon-display-tap's firmware/phase3-merged/ used for its own
     // second DMA channel competing with HSTX.
     channel_config_set_high_priority(&c, true);
     dma_channel_configure(
@@ -822,7 +822,7 @@ int main(void) {
     // dma_channel_claim(), so the SDK's own claimed-channel bookkeeping
     // has no way to know they're spoken for otherwise, and
     // dma_claim_unused_channel() could hand one of them out to whatever
-    // asks first. Same class of bug spaceagon-display-tap's
+    // asks first. Same class of bug tildagon-spaceagon-display-tap's
     // firmware/phase3-merged/ already hit and fixed for its own,
     // different second DMA consumer (see that project's main() comment).
     dma_channel_claim(DMACH_PING);
@@ -836,7 +836,7 @@ int main(void) {
     // clk_sys=126MHz -- see phase0-dvi/README.md for the derivation.
     set_sys_clock_khz(126000, true);
 
-    // RP2350 core1-launch voltage erratum (spaceagon-display-tap's
+    // RP2350 core1-launch voltage erratum (tildagon-spaceagon-display-tap's
     // firmware/phase3-merged/README.md, "Bug 1"): multicore_launch_core1()
     // can hang -- core 1 stuck in a bootrom FIFO-status-polling loop,
     // never reaching its entry function -- at stock 1.10V, independent
@@ -853,7 +853,7 @@ int main(void) {
 
     // Video (HSTX/DMA setup + dma_irq_handler) now runs on its own core;
     // this core's main loop below keeps the SPI0 receive path. Matches
-    // the core assignment spaceagon-display-tap's firmware/phase3-merged
+    // the core assignment tildagon-spaceagon-display-tap's firmware/phase3-merged
     // found necessary on real RP2350 hardware ("Bug 2" in that project's
     // README): the opposite assignment (video on core 0, the
     // receive/decode job launched onto core 1) reproducibly broke video
@@ -894,7 +894,7 @@ int main(void) {
     // Before it: EMF test card (this hexpansion is up, just waiting for
     // the badge's app to start). After it: static noise (the link WAS
     // working and has since gone quiet) -- see the genuinely_idle
-    // branch below. Matches spaceagon-display-tap's own frame_ready
+    // branch below. Matches tildagon-spaceagon-display-tap's own frame_ready
     // semantics ("stop overwriting framebuf with the synthetic
     // bars/logo pattern" once real content has ever arrived).
     bool ever_received_frame = false;
@@ -969,11 +969,11 @@ int main(void) {
             // nothing to race here.
             //
             // No BGR correction here (removed 2026-09-08, was a mistaken
-            // port from spaceagon-display-tap's own undo_madctl_bgr()):
+            // port from tildagon-spaceagon-display-tap's own undo_madctl_bgr()):
             // that fix compensates for the REAL GC9A01 PANEL HARDWARE
             // reinterpreting which 5-bit field drives Red vs. Blue --
             // relevant only when physically sniffing the wire between
-            // the badge and that real panel (spaceagon-display-tap's own
+            // the badge and that real panel (tildagon-spaceagon-display-tap's own
             // passive tap). This project reads display.get_fb() directly
             // in software (or, before that, generated synthetic content
             // in Python) -- neither path ever goes through that panel's

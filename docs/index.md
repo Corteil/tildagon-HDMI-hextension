@@ -86,7 +86,7 @@ involved, the 5 V pad stays unpowered.
 
 ## 3. Flash the firmware
 
-1. Download [`pio_testcard_pico2.uf2`](https://github.com/Corteil/rp2350-hdmi-hexpansion/releases/latest/download/pio_testcard_pico2.uf2)
+1. Download [`pio_testcard_pico2.uf2`](https://github.com/Corteil/tildagon-HDMI-hextension/releases/latest/download/pio_testcard_pico2.uf2)
    from the latest release. Check it against the `.sha256` file on the same
    page (`sha256sum -c pio_testcard_pico2.uf2.sha256`).
 2. Hold the **BOOTSEL** button on the Pico 2 and plug it into your computer
@@ -112,7 +112,7 @@ checksum `840a26fef5c9f36b8e817ec0efa7477bcc8e9162b206f2b54d02079ce70b6228`.
 
 The badge needs firmware with display mirroring and the `display_manager`
 app (both by [hazanjon](https://github.com/hazanjon), see the
-[README](https://github.com/Corteil/rp2350-hdmi-hexpansion#acknowledgements)).
+[README](https://github.com/Corteil/tildagon-HDMI-hextension#acknowledgements)).
 On the badge:
 
 1. Insert the board in the port (the Pico identifies itself as `HDMI-HEX`).
@@ -160,4 +160,4 @@ badge app can show which Pico pin each badge pin actually reaches.
 ## Source and build
 
 Everything, including how to build the firmware yourself, is in the
-[repository README](https://github.com/Corteil/rp2350-hdmi-hexpansion#alternative-bench-board-raspberry-pi-pico-2--adafruit-dvi-sock-tested).
+[repository README](https://github.com/Corteil/tildagon-HDMI-hextension#alternative-bench-board-raspberry-pi-pico-2--adafruit-dvi-sock-tested).

@@ -1,6 +1,6 @@
 /*
  * Board header for the Adafruit Metro RP2350 (with PSRAM), used as the
- * Part B (PSRAM + microSD) bench in Phase 0 of the rp2350-hdmi-hexpansion
+ * Part B (PSRAM + microSD) bench in Phase 0 of the tildagon-HDMI-hextension
  * design (see ../../README.md section 8).
  *
  * Not an official pico-sdk board header — Adafruit does not ship one for

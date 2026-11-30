@@ -1,10 +1,10 @@
-# Plan: switch rp2350-hdmi-hexpansion to hazanjon's `attach_mirror` sink
+# Plan: switch tildagon-HDMI-hextension to hazanjon's `attach_mirror` sink
 
 ## Goal
 
 Two repos, two sets of changes, then a build+flash:
 
-1. **`Corteil/rp2350-hdmi-hexpansion`** (this repo) — patch the RP2350 receive
+1. **`Corteil/tildagon-HDMI-hextension`** (this repo) — patch the RP2350 receive
    firmware and the badge-side app so they use hazanjon's push-based
    `display.attach_mirror()` sink instead of the current `display.get_fb()`
    polling loop.
