@@ -145,7 +145,7 @@ CK = GP14/15, "+" on the even GPIO).
 A step-by-step hardware build and flashing guide for this variant is in
 [`docs/index.md`](docs/index.md), also published at
 <https://corteil.github.io/tildagon-HDMI-hextension/>. A prebuilt UF2 is on the
-[`pico2-v4` release](https://github.com/Corteil/tildagon-HDMI-hextension/releases/tag/pico2-v4).
+[`pico2-v5` release](https://github.com/Corteil/tildagon-HDMI-hextension/releases/tag/pico2-v5).
 
 Notes from bring-up:
 
@@ -297,7 +297,9 @@ manual sequence still works:
    Metro; the reset button on your board otherwise).
 4. **Attach** the mirror again from the same app.
 
-The order matters: the reset goes between detach and attach, not after.
+The order matters: the reset goes between detach and attach, not after. From `pico2-v5` (and
+builds since 23 December 2026) the reset is not needed to get the picture back: detach and
+attach are enough. Older firmware only recognised every eighth reattach without it.
 
 ## Building and flashing
 

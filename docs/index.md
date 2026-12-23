@@ -95,8 +95,8 @@ involved, the 5 V pad stays unpowered.
    the copy finishes.
 4. Unplug the USB cable.
 
-The current release (`pico2-v4`) was built from commit `ca756dc` and has the
-checksum `f718ce80eabfd943d8b8dd3b91f2e6d9a247ecd8b68cb195c749a31e303e6020`.
+The current release (`pico2-v5`) was built from commit `e225796` and has the
+checksum `a0b89267786bde4b14ca4440e31ee0804b7d87004162c3d346eeb61d29d5fb1d`.
 
 ## 4. First run
 
@@ -145,7 +145,8 @@ If `LS_A` isn't wired to `RUN`, or the automatic reset misses, use the
 2. Press the **reset button** on the Pico 2.
 3. **Attach** the mirror again, using the **HDMI** driver for that port.
 
-The order matters: the reset goes between detach and attach.
+The order matters: the reset goes between detach and attach. From `pico2-v5` you can leave
+out step 2: detaching and attaching is enough to get the picture back.
 
 ## Troubleshooting
 
