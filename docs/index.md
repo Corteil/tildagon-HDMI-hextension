@@ -95,8 +95,8 @@ involved, the 5 V pad stays unpowered.
    the copy finishes.
 4. Unplug the USB cable.
 
-The current release (`pico2-v3`) was built from commit `08d40d2` and has the
-checksum `840a26fef5c9f36b8e817ec0efa7477bcc8e9162b206f2b54d02079ce70b6228`.
+The current release (`pico2-v4`) was built from commit `ca756dc` and has the
+checksum `f718ce80eabfd943d8b8dd3b91f2e6d9a247ecd8b68cb195c749a31e303e6020`.
 
 ## 4. First run
 
@@ -107,6 +107,8 @@ checksum `840a26fef5c9f36b8e817ec0efa7477bcc8e9162b206f2b54d02079ce70b6228`.
    has switched it on (a couple of seconds after the board is inserted).
 3. When the badge starts sending its screen, the LED blinks **five times a
    second** and the monitor shows the badge screen.
+4. If the frames stop, the last picture stays for about 10 seconds, then the
+   monitor shows black and white static until frames arrive again.
 
 ### Badge side
 
