@@ -19,7 +19,8 @@ For Brian, or a Claude Code session on the Pi. Nothing here has run on hardware 
   Raspberry Pi's build of openocd.
 - Wiring: the Pico 2 to badge port 4 as in the main [README](../../README.md); the Debug
   Probe's three-pin lead to the Pico's `SWCLK`, `GND`, `SWDIO`; the badge on USB to the Pi; the Pico's
-  HDMI into the video grabber on the Pi.
+  HDMI into a splitter, feeding the
+  monitor and the video grabber on the Pi.
 
 ## Build and flash
 
@@ -48,6 +49,14 @@ A grabber usually compresses the picture and may not take all 60 frames a second
 miss a very short glitch and colours are only approximate. `late_lines` still counts lines
 drawn too late.
 
+With the splitter:
+
+- A blank picture through it, but not when connected directly, may be the missing 5 V: some
+  HDMI devices want it from the source. See the 5 V boost in the main README, or
+  `../../docs/index.md`.
+- A splitter may rebuild the signal and hide a marginal one. Once everything passes, try
+  one run with the monitor connected directly.
+
 ## Tests, in order
 
 1. **On its own.** The grabbed picture shows the test screen. `tools/read_stats.py build/text_test.elf`:
@@ -61,8 +70,8 @@ Read the counters again after each step. `worst_cycles` is the highest since res
 ## Report
 
 For each step: what each script printed (including the times), the counters, and what the
-grabber showed (dropouts, tearing, wrong characters), with the odd frames. Ask Brian to
-look at a real monitor once for flicker and colour. The times decide between I2C and SPI.
+grabber showed (dropouts, tearing, wrong characters), with the odd frames. Ask Brian what
+he saw on the monitor. The times decide between I2C and SPI.
 
 ## Back to mirroring
 
