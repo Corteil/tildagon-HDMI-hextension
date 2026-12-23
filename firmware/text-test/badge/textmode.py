@@ -2,15 +2,15 @@
 
     from textmode import TextMode
 
-    screen = TextMode(port=4, bus="i2c")   # or bus="spi"
+    screen = TextMode(port=4)              # I2C; bus="spi" for SPI
     screen.clear()
     screen.write(2, 1, "Hello", 0x0A)      # colour: high nibble background, low foreground
     screen.print("adds a line at the bottom, scrolling")
     screen.show()                          # after your changes
     screen.close()
 
-"i2c" sends each change as it is made, and the screen mirror can stay attached.
-"spi" keeps the changes until show(), which sends the whole screen. It detaches the mirror
+I2C is the default: it sends each change as it is made, and leaves the SPI pins alone.
+bus="spi" is faster when the whole screen changes at once. It keeps the changes until show(), which sends the whole screen. It detaches the mirror
 and takes its pins until close().
 """
 from machine import I2C
@@ -86,8 +86,9 @@ class TextMode:
         if data:
             self._send(_TEXT, col, row, colour, data=data)
 
-    def scroll(self, lines=1, top=0, bottom=ROWS - 1, colour=0x07):
-        """Move rows top..bottom up by lines (down if negative), blanking what is left."""
+    def scroll(self, lines=1, top=0, bottom=ROWS - 1, colour=0x07, text=""):
+        """Move rows top..bottom up by lines (down if negative), blanking what is left.
+        text goes on the new row at the edge, and appears together with the move."""
         if not (0 <= top <= bottom < ROWS) or not lines:
             return
         height = bottom - top + 1
@@ -98,14 +99,17 @@ class TextMode:
             self._cells[start:end] = self._cells[start + shift:end] + blank
         else:
             self._cells[start:end] = blank + self._cells[start:end - shift]
-        self._send(_SCROLL, top, bottom, lines & 0xFF, colour)
+        data = _encode(text[:COLS])
+        at = (bottom if lines > 0 else top) * COLS * 2
+        for i, char in enumerate(data):
+            self._cells[at + i * 2] = char
+        self._send(_SCROLL, top, bottom, lines & 0xFF, colour, data=data)
 
     def print(self, text="", colour=0x07):
         """Add lines at the bottom, scrolling the screen up and wrapping long ones."""
         for line in str(text).split("\n"):
             for start in range(0, max(len(line), 1), COLS):
-                self.scroll(1, 0, self.bottom, colour)
-                self.write(0, self.bottom, line[start:start + COLS], colour)
+                self.scroll(1, 0, self.bottom, colour, line[start:start + COLS])
 
     def cursor(self, col, row, visible=True):
         col, row = max(0, min(COLS - 1, col)), max(0, min(ROWS - 1, row))

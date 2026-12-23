@@ -5,6 +5,9 @@ the whole 640×480 output. It starts with a fixed test screen, then shows what t
 sends, over **I2C** (commands) or **SPI** (whole screens). It works on a Pico 2: see the
 [results](TESTING.md#results).
 
+The screen is copied between frames and drawn from the copy, so a change never shows half
+done.
+
 The video timing and HSTX setup are copied unchanged from `../pio-testcard`, as are the SPI
 receiver and pins. Video runs on core1, both receivers on core0. The HDMI +5 V boost enable
 (GPIO6) is left undriven. This firmware does not pretend to be a full ID EEPROM, so the
@@ -38,6 +41,7 @@ select, plus the I2C pair). Change `PORT` at the top of the scripts for another 
 mpremote run badge/i2c_test.py
 mpremote run badge/spi_test.py
 mpremote run badge/spi_reopen_test.py  # opens and closes SPI, with stray clock pulses
+mpremote run badge/tear_test.py    # fast full-screen changes, to look for tearing
 mpremote run badge/style_test.py   # steps through every colour, scanline and font style
 ```
 
@@ -47,9 +51,10 @@ count back over I2C.
 
 ## textmode.py
 
-[`badge/textmode.py`](badge/textmode.py) wraps both buses in one set of calls; you choose
-with `TextMode(port, bus="i2c")` or `bus="spi"`. Call `show()` after your changes (only SPI
-needs it). `badge/textmode_demo.py` tries both.
+[`badge/textmode.py`](badge/textmode.py) wraps both buses in one set of calls.
+`TextMode(port)` uses I2C, the default: a line takes about 6 ms and the SPI pins stay free.
+`bus="spi"` sends whole screens in about 4 ms, for when everything changes at once. Call
+`show()` after your changes (only SPI needs it). `badge/textmode_demo.py` tries both.
 
 ## I2C protocol
 
@@ -66,7 +71,7 @@ Address 0x50, 16-bit register addresses, one command per write:
 | 2 text | column, row, colour, characters |
 | 3 cells | column, row, then character and colour pairs |
 | 4 cursor | column, row, visible |
-| 5 scroll | top row, bottom row, lines (signed, + is up), colour |
+| 5 scroll | top row, bottom row, lines (signed, + is up), colour, then optional characters for the new row |
 | 6 style | colours (0 full, 1 green, 2 amber, 3 paper white), scanlines (0/1), font (0 mono, 1 retro) |
 
 A command is at most 192 bytes. **Check for `TXT1` before writing:** the mirror firmware

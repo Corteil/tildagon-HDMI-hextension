@@ -140,6 +140,12 @@ write(bytes((0x80, 0x10, 6, 1, 0, 0)))
 assert palette[0] == 0 and all(c >> 5 & 63 > c >> 11 for c in palette[1:])  # all green
 SPI().write(b"TDHT" + bytes(4803))
 assert list(palette) == full  # the flags of an SPI screen set the style too
+# text sent with a scroll lands in the same command; no lines, no text
+before = counter("proto_done")
+write(bytes((0x80, 0x10, 5, 0, 28, 1, 7)) + b"with the scroll")
+assert counter("proto_done") == before + 1 and text(28).startswith("with the scroll ")
+write(bytes((0x80, 0x10, 5, 0, 28, 0, 7)) + b"nothing")
+assert text(28).startswith("with the scroll ")
 # textmode.py: the same calls give the same screen over either bus
 sys.path.insert(0, badge)
 import textmode
@@ -157,6 +163,8 @@ def session(bus):
     s.write(1, 3, "moved", 0x0B)
     s.scroll(-2, 3, 10, 0x20)
     s.scroll(99, 12, 14, 0x30)
+    s.scroll(-1, 16, 18, 0x0C, "new top row")
+    s.scroll(1, 20, 22, 0x0D, "new bottom row " * 9)
     s.cursor(200, 5)
     s.show()
     lib.proto_poll()

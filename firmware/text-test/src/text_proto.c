@@ -91,18 +91,20 @@ static void blank_rows(int from, int to, uint8_t colour) {
     }
 }
 
+static void put_chars(int col, int row, uint8_t colour, const uint8_t *chars, int n) {
+    for (; n > 0 && col < TEXT_COLS; n--, col++) {
+        screen[(row * TEXT_COLS + col) * 2] = *chars++;
+        screen[(row * TEXT_COLS + col) * 2 + 1] = colour;
+    }
+}
+
 static void run(const uint8_t *c, int n) {
     switch (c[0]) {
     case CMD_CLEAR:
         if (n >= 2) blank_rows(0, TEXT_ROWS - 1, c[1]);
         break;
     case CMD_TEXT:
-        if (n >= 4 && c[2] < TEXT_ROWS) {
-            for (int i = 4, col = c[1]; i < n && col < TEXT_COLS; i++, col++) {
-                screen[(c[2] * TEXT_COLS + col) * 2] = c[i];
-                screen[(c[2] * TEXT_COLS + col) * 2 + 1] = c[3];
-            }
-        }
+        if (n >= 4 && c[2] < TEXT_ROWS) put_chars(c[1], c[2], c[3], c + 4, n - 4);
         break;
     case CMD_CELLS:
         if (n >= 3 && c[1] < TEXT_COLS && c[2] < TEXT_ROWS) {
@@ -138,6 +140,7 @@ static void run(const uint8_t *c, int n) {
                     blank_rows(top, top + up - 1, c[4]);
                 }
             }
+            if (lines) put_chars(0, lines > 0 ? bottom : top, c[4], c + 5, n - 5);
         }
         break;
     }
@@ -145,7 +148,9 @@ static void run(const uint8_t *c, int n) {
 
 void proto_poll(void) {
     while (tail != head) {
+        proto_lock();
         run(queue[tail % QUEUE_SLOTS].data, queue[tail % QUEUE_SLOTS].len);
+        proto_unlock();
         tail++;
         proto_done++;
     }
@@ -168,9 +173,11 @@ void proto_spi_byte(uint8_t byte) {
     }
     spi_frame[spi_at++] = byte;
     if (spi_at == (int)sizeof spi_frame) {
+        proto_lock();
         memcpy(screen, spi_frame + SPI_HEADER, TEXT_CELL_BYTES);
         proto_cursor_row = spi_frame[2];
         proto_cursor_col = ((spi_frame[0] & 1) && spi_frame[1] < TEXT_COLS) ? spi_frame[1] : -1;
+        proto_unlock();
         text_set_style((spi_frame[0] >> 1) & 3, spi_frame[0] & 8, (spi_frame[0] >> 4) & 1);
         proto_spi_frames++;
         proto_spi_idle();

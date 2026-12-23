@@ -3,6 +3,7 @@
 // taken to draw each line. Steps 1 and 2 of hdmi-text-mode-plan.md.
 // The video timing and HSTX setup are copied from ../pio-testcard/src/main.c.
 #include <stdio.h>
+#include <string.h>
 #include "hardware/clocks.h"
 #include "hardware/dma.h"
 #include "hardware/gpio.h"
@@ -11,6 +12,7 @@
 #include "hardware/structs/hstx_ctrl.h"
 #include "hardware/structs/hstx_fifo.h"
 #include "hardware/structs/m33.h"
+#include "hardware/sync.h"
 #include "hardware/vreg.h"
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
@@ -84,7 +86,10 @@ static uint32_t vactive_line[] = {
 #define DMACH_PONG 1
 #define LINE_CYCLES 4000  // 800 pixel clocks at 25.2 MHz, with clk_sys at 126 MHz
 
-static uint8_t cells[TEXT_CELL_BYTES];
+static uint8_t cells[TEXT_CELL_BYTES] __attribute__((aligned(4)));  // what the badge changes
+static uint8_t shown[TEXT_CELL_BYTES] __attribute__((aligned(4)));  // this frame's copy, drawn from
+static int shown_cursor_col = -1, shown_cursor_row = 0;
+static spin_lock_t *cells_lock;
 static uint32_t line_buf[2][TEXT_LINE_WORDS];  // line y is drawn into line_buf[y & 1]
 
 static bool dma_pong = false;
@@ -197,21 +202,40 @@ static void hstx_dvi_init(void) {
     dma_channel_start(DMACH_PING);
 }
 
+// Interrupts stay on while it is held: core1 has a video interrupt to answer every line, and
+// no interrupt handler takes this lock.
+void __not_in_flash_func(proto_lock)(void) { spin_lock_unsafe_blocking(cells_lock); }
+void __not_in_flash_func(proto_unlock)(void) { spin_unlock_unsafe(cells_lock); }
+
+// Take a copy of the screen for the next frame, so that a change never shows half done.
+// Called at the start of the vertical blank, which is far longer than the copy.
+static void __not_in_flash_func(take_screen)(void) {
+    proto_lock();
+    const uint32_t *from = (const uint32_t *)cells;
+    uint32_t *to = (uint32_t *)shown;
+    for (int i = 0; i < TEXT_CELL_BYTES / 4; i++) to[i] = from[i];
+    shown_cursor_col = proto_cursor_col;
+    shown_cursor_row = proto_cursor_row;
+    proto_unlock();
+}
+
 static void __not_in_flash_func(draw_line)(int y) {
     const bool blink_on = (frames / 30) & 1;
-    text_render_line(line_buf[y & 1], cells, y, blink_on ? proto_cursor_col : -1, proto_cursor_row);
+    text_render_line(line_buf[y & 1], shown, y, blink_on ? shown_cursor_col : -1, shown_cursor_row);
 }
 
 // core1: video, and drawing each line just before it is needed
 static void __not_in_flash_func(core1_video_entry)(void) {
     m33_hw->demcr |= M33_DEMCR_TRCENA_BITS;
     m33_hw->dwt_ctrl |= M33_DWT_CTRL_CYCCNTENA_BITS;
+    take_screen();
     draw_line(0);
     drawn_line = 0;
     hstx_dvi_init();
     for (;;) {
         const int y = want_line;
         if (y == drawn_line) continue;
+        if (y == 0) take_screen();
         const uint32_t start = m33_hw->dwt_cyccnt;
         draw_line(y);
         const uint32_t taken = m33_hw->dwt_cyccnt - start;
@@ -227,6 +251,7 @@ int main(void) {
     vreg_set_voltage(VREG_VOLTAGE_1_20);
     sleep_ms(10);
 
+    cells_lock = spin_lock_init(spin_lock_claim_unused(true));
     text_init();
     fill_test_screen(cells);
     proto_init(cells);
@@ -244,6 +269,8 @@ int main(void) {
         snprintf(s, sizeof s, "worst %lu/%d  late %lu  i2c %u  dropped %u  spi %u      ",
                  (unsigned long)worst_cycles, LINE_CYCLES, (unsigned long)late_lines,
                  proto_done, proto_dropped, proto_spi_frames);
+        proto_lock();
         put_text(cells, 0, TEXT_ROWS - 1, late_lines ? 0x4F : 0x70, s);
+        proto_unlock();
     }
 }
