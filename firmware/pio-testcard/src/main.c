@@ -568,6 +568,7 @@ static void core1_video_entry(void) {
 static uint8_t spi_rx_ring[SPI_RING_SIZE] __scratch_y("spi_rx_ring") __attribute__((aligned(SPI_RING_SIZE)));
 static uint32_t spi_ring_read_pos = 0;
 static uint spi_rx_dma_chan;
+static uint spi_rx_offset;  // where the PIO program is loaded
 
 // "TDHD" as hazanjon's driver sends it (MSB-first per byte).
 #define TDHD_MARKER_VALUE 0x54444844u
@@ -642,7 +643,7 @@ static void pio_spi_slave_init(void) {
     gpio_disable_pulls(PIN_SCK);
     gpio_disable_pulls(PIN_MISO);
 
-    uint offset = pio_add_program(SPI_SLAVE_PIO, &spi_slave_rx_program);
+    const uint offset = spi_rx_offset = pio_add_program(SPI_SLAVE_PIO, &spi_slave_rx_program);
     pio_sm_config c = pio_get_default_sm_config();
     sm_config_set_wrap(&c, offset + spi_slave_rx_wrap_target, offset + spi_slave_rx_wrap);
     sm_config_set_in_pins(&c, PIN_MOSI);
@@ -723,6 +724,14 @@ static void pio_spi_slave_init(void) {
 // than relying on an ISR that can't know if the ring buffer has caught up.
 static void cs_edge_irq_handler(uint gpio, uint32_t events) {
     if (gpio != PIN_CS) return;
+    // After a frame's last bit the state machine is already waiting for the next clock, and that
+    // wait does not look at CS. A stray clock pulse while the badge closes or opens its SPI
+    // (detaching and attaching the mirror) was taken as a bit, so every later byte was out of
+    // step and no frame was recognised until this chip was reset. Start it afresh instead.
+    if ((events & GPIO_IRQ_EDGE_RISE) && gpio_get(PIN_CS)) {
+        pio_sm_restart(SPI_SLAVE_PIO, SPI_SLAVE_SM);
+        pio_sm_exec(SPI_SLAVE_PIO, SPI_SLAVE_SM, pio_encode_jmp(spi_rx_offset));  // to "idle"
+    }
     if (events & GPIO_IRQ_EDGE_FALL) {
         cs_fall_count++;
         header_matched = false;
