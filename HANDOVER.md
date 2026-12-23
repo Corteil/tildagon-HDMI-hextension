@@ -6,20 +6,17 @@ What a new session needs to pick this up. The [README](README.md) has the detail
 
 | Part | State |
 |---|---|
-| Screen mirror (`firmware/pio-testcard`) | Works on hardware (Metro RP2350, Pico 2 + DVI Sock). Latest release: `pico2-v3` |
-| 10 s wait before the disconnected screen | On `main`, built, **not tried on hardware, not released** |
-| Release workflow (`.github/workflows/release.yml`) | Build runs pass; the publish step has **never run** |
+| Screen mirror (`firmware/pio-testcard`) | Works on hardware (Metro RP2350, Pico 2 + DVI Sock). Latest release: `pico2-v4` |
+| 10 s wait before the disconnected screen | Works on the Pico 2 (23 December 2026: 9.8 to 10.8 s, timed from an HDMI capture). Released in `pico2-v4` |
+| Release workflow (`.github/workflows/release.yml`) | Works: `pico2-v4` was its first publish, checksum checked |
 | 80×30 text mode, `textmode.py` | On branch `feature/text-mode-test` only. Computer tests pass; **never run on hardware** |
 | PCB | Layout is a work in progress; see `hardware/TODO.md` (HDMI tracks to reroute) and `hardware/DESIGN_REVIEW.md` |
 
 ## Next, in order
 
-1. Flash `main`'s Pico 2 build and check the 10 s wait. If good:
-   `git checkout main && git pull && git tag pico2-v4 && git push origin pico2-v4`,
-   then check the release, and update the link and checksum in `docs/index.md`.
-2. Run the text mode tests: `firmware/text-test/TESTING.md` on `feature/text-mode-test`.
-3. Choose I2C or SPI from the measured times. Merge the branch only after that.
-4. Later: 40-column mode, PCB.
+1. Run the text mode tests: `firmware/text-test/TESTING.md` on `feature/text-mode-test`.
+2. Choose I2C or SPI from the measured times. Merge the branch only after that.
+3. Later: 40-column mode, PCB.
 
 ## Take care
 

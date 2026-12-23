@@ -145,7 +145,7 @@ CK = GP14/15, "+" on the even GPIO).
 A step-by-step hardware build and flashing guide for this variant is in
 [`docs/index.md`](docs/index.md), also published at
 <https://corteil.github.io/tildagon-HDMI-hextension/>. A prebuilt UF2 is on the
-[`pico2-v3` release](https://github.com/Corteil/tildagon-HDMI-hextension/releases/tag/pico2-v3).
+[`pico2-v4` release](https://github.com/Corteil/tildagon-HDMI-hextension/releases/tag/pico2-v4).
 
 Notes from bring-up:
 
