@@ -26,7 +26,7 @@ Same link as the mirror: SPI mode 0, MSB first, one CS-low burst per update.
 | Bytes | Meaning |
 |---|---|
 | 4 | ASCII `TDHT` |
-| 1 | flags: bit 0 = show cursor |
+| 1 | flags: bit 0 = show cursor, bits 1-2 = colours (full, green, amber, paper white), bit 3 = scanlines, bit 4 = retro font |
 | 1 | cursor column, 0-79 |
 | 1 | cursor row, 0-29 |
 | 4,800 | 2,400 cells, row by row: character, then colour (high nibble background, low nibble foreground) |

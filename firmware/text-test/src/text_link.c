@@ -149,4 +149,5 @@ void link_poll(void) {
         proto_spi_idle();
     }
     proto_poll();
+    text_style_step(4);  // after a change of colours: a few microseconds at a time
 }

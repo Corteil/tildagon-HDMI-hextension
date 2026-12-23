@@ -1,6 +1,7 @@
 // 80x30 text, drawn one scanline at a time. See hdmi-text-mode-plan.md.
 // No Pico dependencies, so it also builds on a computer for the tests.
 #pragma once
+#include <stdbool.h>
 #include <stdint.h>
 
 #define TEXT_COLS 80
@@ -9,6 +10,14 @@
 #define TEXT_LINE_WORDS 320                          // 640 RGB565 pixels
 
 extern uint16_t text_palette[16];
+
+enum { COLOURS_FULL, COLOURS_GREEN, COLOURS_AMBER, COLOURS_WHITE, COLOURS_COUNT };
+enum { FONT_MONO, FONT_RETRO };
+
+// The look of the screen. Font and scanlines apply from the next line drawn; new colours
+// need the table rebuilt, which text_style_step() does a little at a time.
+void text_set_style(int colours, bool scanlines, int font);
+void text_style_step(int entries);  // rebuild up to this many of the 256 colour entries
 
 // Build the colour table. Call once before drawing, and again if the palette changes.
 void text_init(void);

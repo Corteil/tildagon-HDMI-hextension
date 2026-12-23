@@ -17,11 +17,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "src")
 lib_path = os.path.join(tempfile.mkdtemp(), "proto.so")
 subprocess.check_call(["cc", "-shared", "-fPIC", "-Wall", "-Wextra", "-I" + SRC,
-                       os.path.join(SRC, "text_proto.c"), "-o", lib_path])
+                       os.path.join(SRC, "text_proto.c"), os.path.join(SRC, "text_render.c"), "-o", lib_path])
 lib = ctypes.CDLL(lib_path)
 lib.proto_i2c_rx.argtypes = [ctypes.c_bool, ctypes.c_uint8]
 lib.proto_i2c_read.restype = ctypes.c_uint8
 cells = (ctypes.c_uint8 * 4800)()
+lib.text_init()
 lib.proto_init(cells)
 
 
@@ -131,4 +132,12 @@ assert cells[4798] == ord("Z")
 # writes anywhere else are ignored
 write(bytes((0x00, 0x20, 1)))
 assert counter("proto_dropped") == 9
+palette = (ctypes.c_uint16 * 16).in_dll(lib, "text_palette")
+full = list(palette)
+runpy.run_path(os.path.join(badge, "style_test.py"))
+assert list(palette) == full  # it ends back in full colour
+write(bytes((0x80, 0x10, 6, 1, 0, 0)))
+assert palette[0] == 0 and all(c >> 5 & 63 > c >> 11 for c in palette[1:])  # all green
+SPI().write(b"TDHT" + bytes(4803))
+assert list(palette) == full  # the flags of an SPI screen set the style too
 print("protocol tests passed")

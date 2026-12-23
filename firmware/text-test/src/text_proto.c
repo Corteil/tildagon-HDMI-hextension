@@ -118,6 +118,9 @@ static void run(const uint8_t *c, int n) {
             proto_cursor_col = (c[3] && c[1] < TEXT_COLS) ? c[1] : -1;
         }
         break;
+    case CMD_STYLE:
+        if (n >= 4) text_set_style(c[1], c[2] != 0, c[3]);
+        break;
     case CMD_SCROLL:
         if (n >= 5 && c[1] <= c[2] && c[2] < TEXT_ROWS) {
             const int top = c[1], bottom = c[2], lines = (int8_t)c[3], height = bottom - top + 1;
@@ -168,6 +171,7 @@ void proto_spi_byte(uint8_t byte) {
         memcpy(screen, spi_frame + SPI_HEADER, TEXT_CELL_BYTES);
         proto_cursor_row = spi_frame[2];
         proto_cursor_col = ((spi_frame[0] & 1) && spi_frame[1] < TEXT_COLS) ? spi_frame[1] : -1;
+        text_set_style((spi_frame[0] >> 1) & 3, spi_frame[0] & 8, (spi_frame[0] >> 4) & 1);
         proto_spi_frames++;
         proto_spi_idle();
     }

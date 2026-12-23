@@ -16,6 +16,7 @@ enum {
     CMD_CELLS,      // col, row, (character, colour)...
     CMD_CURSOR,     // col, row, visible
     CMD_SCROLL,     // top row, bottom row, lines (signed, + is up), colour
+    CMD_STYLE,      // colours (0 full, 1 green, 2 amber, 3 white), scanlines, font (0 mono, 1 retro)
 };
 
 extern volatile int proto_cursor_col, proto_cursor_row;  // col -1: hidden
@@ -28,5 +29,6 @@ void proto_i2c_stop(void);                    // STOP or repeated START
 uint8_t proto_i2c_read(void);
 void proto_poll(void);                        // carry out the queued I2C commands
 
-void proto_spi_byte(uint8_t byte);  // "TDHT", flags, col, row, 4800 cell bytes
+void proto_spi_byte(uint8_t byte);  // "TDHT", flags, col, row, 4800 cell bytes. Flags: bit 0 cursor, bits 1-2 colours,
+                                    // bit 3 scanlines, bit 4 retro font
 void proto_spi_idle(void);          // the line has gone quiet: drop a part-received screen
