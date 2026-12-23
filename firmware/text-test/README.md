@@ -43,6 +43,12 @@ Each prints the time taken and how much the hexpansion received. Watch the monit
 both for flicker or dropouts, then check `late` and `worst`. The SPI script reads its
 count back over I2C.
 
+## textmode.py
+
+[`badge/textmode.py`](badge/textmode.py) wraps both buses in one set of calls; you choose
+with `TextMode(port, bus="i2c")` or `bus="spi"`. Call `show()` after your changes (only SPI
+needs it). `badge/textmode_demo.py` tries both.
+
 ## I2C protocol
 
 Address 0x50, 16-bit register addresses, one command per write:

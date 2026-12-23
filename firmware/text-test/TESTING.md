@@ -64,6 +64,8 @@ With the splitter:
 2. `mpremote run badge/i2c_test.py`: all 116 commands carried out, none dropped.
 3. `mpremote run badge/spi_test.py`: 50 of 50 screens. If SPI will not open, try `SPI_ID = 2`.
 4. `mpremote run badge/style_test.py`: each style looks right.
+5. `mpremote cp badge/textmode.py :textmode.py`, then `mpremote run badge/textmode_demo.py`:
+   the same screen over I2C and then SPI, with the time each took.
 
 Read the counters again after each step. `worst_cycles` is the highest since reset.
 

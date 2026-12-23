@@ -89,7 +89,7 @@ def module(name, **attrs):
 
 
 module("machine", I2C=I2C, SPI=SPI, Pin=Pin)
-module("display", detach_mirror=lambda port: None)
+module("display", detach_mirror=lambda port: None, attach_mirror=lambda **k: None)
 module("system")
 module("system.hexpansion")
 module("system.hexpansion.config",
@@ -140,4 +140,40 @@ write(bytes((0x80, 0x10, 6, 1, 0, 0)))
 assert palette[0] == 0 and all(c >> 5 & 63 > c >> 11 for c in palette[1:])  # all green
 SPI().write(b"TDHT" + bytes(4803))
 assert list(palette) == full  # the flags of an SPI screen set the style too
+# textmode.py: the same calls give the same screen over either bus
+sys.path.insert(0, badge)
+import textmode
+
+
+def session(bus):
+    s = textmode.TextMode(4, bus=bus)
+    s.style(textmode.AMBER, True, textmode.RETRO)
+    s.write(0, 0, "top line", 0x1F)
+    s.write(75, 2, "cut off here", 0x0A)
+    s.write(99, 2, "off screen")
+    for i in range(35):
+        s.print("line %d" % i)
+    s.print("x" * 100 + "\n\u00e9 end", 0x0E)
+    s.write(1, 3, "moved", 0x0B)
+    s.scroll(-2, 3, 10, 0x20)
+    s.scroll(99, 12, 14, 0x30)
+    s.cursor(200, 5)
+    s.show()
+    lib.proto_poll()
+    assert bytes(cells) == bytes(s._cells), bus + " screen differs from the module's copy"
+    assert cursor() == (79, 5)
+    s.close()
+    return bytes(cells), list(palette)
+
+
+real_write = write
+results = [session("i2c"), session("spi")]
+assert results[0] == results[1]
+assert text(28).startswith("? end") and text(26).startswith("x" * 80) and "moved" in text(5)
+try:
+    textmode.TextMode(4, bus="uart")
+except ValueError:
+    pass
+else:
+    raise AssertionError("an unknown bus was accepted")
 print("protocol tests passed")
