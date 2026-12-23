@@ -104,8 +104,12 @@ from a proto hexpansion in port 1, USB video grabber connected directly.
 - **Found and fixed:** on the first run SPI worked once, then nothing was recognised. The badge
   makes a stray clock pulse each time it closes or opens its SPI, and the receiver counted it as
   a bit. It now starts afresh when chip select goes high (`cs_high_isr` in `src/text_link.c`).
-- **Not done:** a grabber recording (`tools/grab.py`) to look for flicker and dropouts, and
-  `tools/read_stats.py` (there was no Debug Probe; the counters are from the bottom row).
+- **Grabber recordings:** still screen, 15 s (644 frames): `blank` 0, `changed` 0. During the I2C,
+  SPI and demo tests, 42 s (2425 frames): no dropouts. The 83 counted as `blank` all had text on a
+  nearly empty screen. The grabber missed some frames, so a one-frame glitch could be missed.
+- **Tearing:** one frame of the scrolling demo had a line missing: the screen is drawn while the
+  text is being moved. Changing the text only between frames should cure it.
+- **Not done:** `tools/read_stats.py` (no Debug Probe; the counters are from the bottom row).
 
 ## Back to mirroring
 
