@@ -914,7 +914,9 @@ int main(void) {
     bool status_led_on = false;
 #endif
 
-    #define IDLE_AFTER_MS 500
+    // Long, because the badge sends nothing while it loads an app or is busy: that is not a
+    // disconnection, so the last picture stays up.
+    #define IDLE_AFTER_MS 10000
     absolute_time_t last_byte_time = get_absolute_time();
     uint32_t last_total_bytes_seen = 0;
 
