@@ -12,8 +12,6 @@ What a new session needs to pick this up. The [README](README.md) has the detail
 | 80×30 text mode, `textmode.py` | On branch `feature/text-mode-test` only. Computer tests pass; **never run on hardware** |
 | PCB | Layout is a work in progress; see `hardware/TODO.md` (HDMI tracks to reroute) and `hardware/DESIGN_REVIEW.md` |
 
-The README on `main` still says the layout has not started; that is out of date.
-
 ## Next, in order
 
 1. Flash `main`'s Pico 2 build and check the 10 s wait. If good:

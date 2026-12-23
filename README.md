@@ -21,7 +21,7 @@ dev board wired to a real badge hexpansion port, and since 03/10/26 also on
 a **Raspberry Pi Pico 2 + Adafruit DVI Sock** (`-DHEXI_BOARD=pico2`, see
 [its section](#alternative-bench-board-raspberry-pi-pico-2--adafruit-dvi-sock-tested)),
 powered straight from the badge's 3V3. The custom hexpansion PCB's
-schematic is drafted in `hardware/`; layout hasn't started (see
+schematic is drafted in `hardware/`, and board layout is in progress (see
 [Next step](#next-step)).
 
 - Badge side: `display.attach_mirror()`, from a fork of
@@ -59,7 +59,7 @@ schematic is drafted in `hardware/`; layout hasn't started (see
 | `hdmi-mirror-plan.md` | Implementation notes for switching to hazanjon's real `attach_mirror()` protocol (SPI mode, byte order, per-port pin overrides). Completed; kept for reference. |
 | `hdmi-text-mode-plan.md` | Proposal (not built): an 80×30 text mode, one new `TDHT` frame type. |
 | `HISTORY.md` | The full design journal — rationale, bench measurements, BOM, costing, risk register, phase plan. Read this for *why*, not *what's true now*. |
-| `hardware/` | KiCad 10 project for the hexpansion PCB (schematic v0.1 done, layout not started), `lib/jlc.*` (JLCPCB/LCSC symbols, footprints and 3D models), and `hexpansion_bom.xlsx`, the JLCPCB assembly BOM tracker. |
+| `hardware/` | KiCad 10 project for the hexpansion PCB (schematic v0.1 done, layout in progress), `lib/jlc.*` (JLCPCB/LCSC symbols, footprints and 3D models), and `hexpansion_bom.xlsx`, the JLCPCB assembly BOM tracker. |
 | `tildagon-base/` | Tildagon KiCad symbol and footprint library (hexpansion edge connector etc.), used by `hardware/`. |
 | `bom.csv` | Machine-readable bill of materials, generated from the schematic (LCSC numbers, JLC Basic/Extended, prices). |
 
@@ -364,8 +364,8 @@ architecture, BOM, and costing this bench work was de-risking, is in
 [`HISTORY.md`](HISTORY.md).
 
 **Schematic v0.1 is done** (`hardware/rp2350-hdmi-hexpansion.kicad_sch`,
-28/09/26). The PCB layout hasn't started: open the project and run
-*Tools → Update PCB from Schematic*. Every part has a JLCPCB/LCSC number,
+28/09/26). The PCB layout is in progress (see `hardware/TODO.md`). After a
+schematic change, run *Tools → Update PCB from Schematic*. Every part has a JLCPCB/LCSC number,
 and its symbol, footprint and 3D model are in the project library
 `hardware/lib/jlc.*`, pulled with
 [easyeda2kicad](https://github.com/uPesy/easyeda2kicad.py). KiCad's ERC is
