@@ -47,7 +47,20 @@
 static uint8_t spi_rx_ring[SPI_RING_SIZE] __scratch_y("spi_rx_ring") __attribute__((aligned(SPI_RING_SIZE)));
 static uint32_t spi_read_pos;
 static uint spi_rx_dma_chan;
+static uint spi_offset;
 static absolute_time_t last_byte;
+
+// After a transfer's last bit the state machine is already waiting for the next clock, and
+// that wait does not look at CS. The badge makes a stray clock pulse when it closes or opens
+// its SPI, which was taken as a bit: every later byte was then out of step and no screen was
+// recognised. So start the state machine afresh, with no bits held, when CS goes high.
+static void __not_in_flash_func(cs_high_isr)(void) {
+    if (!(gpio_get_irq_event_mask(PIN_CS) & GPIO_IRQ_EDGE_RISE)) return;
+    gpio_acknowledge_irq(PIN_CS, GPIO_IRQ_EDGE_RISE);
+    if (!gpio_get(PIN_CS)) return;  // the next transfer has already begun
+    pio_sm_restart(SPI_SLAVE_PIO, SPI_SLAVE_SM);
+    pio_sm_exec(SPI_SLAVE_PIO, SPI_SLAVE_SM, pio_encode_jmp(spi_offset));  // to "idle"
+}
 
 static void pio_spi_slave_init(void) {
     pio_gpio_init(SPI_SLAVE_PIO, PIN_MOSI);
@@ -58,7 +71,7 @@ static void pio_spi_slave_init(void) {
     gpio_disable_pulls(PIN_SCK);
     gpio_disable_pulls(PIN_MISO);
 
-    uint offset = pio_add_program(SPI_SLAVE_PIO, &spi_slave_rx_program);
+    const uint offset = spi_offset = pio_add_program(SPI_SLAVE_PIO, &spi_slave_rx_program);
     pio_sm_config c = pio_get_default_sm_config();
     sm_config_set_wrap(&c, offset + spi_slave_rx_wrap_target, offset + spi_slave_rx_wrap);
     sm_config_set_in_pins(&c, PIN_MOSI);
@@ -83,6 +96,10 @@ static void pio_spi_slave_init(void) {
         0xFFFFFFFFu,
         true
     );
+
+    gpio_add_raw_irq_handler(PIN_CS, cs_high_isr);
+    gpio_set_irq_enabled(PIN_CS, GPIO_IRQ_EDGE_RISE, true);
+    irq_set_enabled(IO_IRQ_BANK0, true);
 }
 
 static void __not_in_flash_func(i2c_isr)(void) {
