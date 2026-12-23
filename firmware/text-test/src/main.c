@@ -1,5 +1,6 @@
-// Text mode test: a fixed 80x30 screen on the whole 640x480 output, with the time taken to
-// draw each line shown on screen. Step 1 of hdmi-text-mode-plan.md. No badge or SPI needed.
+// Text mode test: an 80x30 screen on the whole 640x480 output. It starts with a fixed test
+// screen, then shows what the badge sends over I2C or SPI. The bottom row shows the time
+// taken to draw each line. Steps 1 and 2 of hdmi-text-mode-plan.md.
 // The video timing and HSTX setup are copied from ../pio-testcard/src/main.c.
 #include <stdio.h>
 #include "hardware/clocks.h"
@@ -14,6 +15,8 @@
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
 #include "test_screen.h"
+#include "text_link.h"
+#include "text_proto.h"
 #include "text_render.h"
 
 #define TMDS_CTRL_00 0x354u
@@ -196,7 +199,7 @@ static void hstx_dvi_init(void) {
 
 static void __not_in_flash_func(draw_line)(int y) {
     const bool blink_on = (frames / 30) & 1;
-    text_render_line(line_buf[y & 1], cells, y, blink_on ? 24 : -1, 13);
+    text_render_line(line_buf[y & 1], cells, y, blink_on ? proto_cursor_col : -1, proto_cursor_row);
 }
 
 // core1: video, and drawing each line just before it is needed
@@ -226,13 +229,21 @@ int main(void) {
 
     text_init();
     fill_test_screen(cells);
+    proto_init(cells);
+    proto_cursor_col = 24;
+    proto_cursor_row = 13;
     multicore_launch_core1(core1_video_entry);
+    link_start();  // after the launch, as in pio-testcard
 
+    absolute_time_t next_stats = make_timeout_time_ms(1000);
     for (;;) {
-        sleep_ms(1000);
-        char s[TEXT_COLS];
-        snprintf(s, sizeof s, "worst line %lu of %d cycles   late lines %lu   ",
-                 (unsigned long)worst_cycles, LINE_CYCLES, (unsigned long)late_lines);
-        put_text(cells, 3, 16, late_lines ? 0x0C : 0x0E, s);
+        link_poll();
+        if (!time_reached(next_stats)) continue;
+        next_stats = make_timeout_time_ms(1000);
+        char s[TEXT_COLS + 1];
+        snprintf(s, sizeof s, "worst %lu/%d  late %lu  i2c %u  dropped %u  spi %u      ",
+                 (unsigned long)worst_cycles, LINE_CYCLES, (unsigned long)late_lines,
+                 proto_done, proto_dropped, proto_spi_frames);
+        put_text(cells, 0, TEXT_ROWS - 1, late_lines ? 0x4F : 0x70, s);
     }
 }

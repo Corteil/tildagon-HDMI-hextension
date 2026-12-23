@@ -18,8 +18,10 @@ project(text_test C CXX ASM)
 set(CMAKE_C_STANDARD 11)
 pico_sdk_init()
 
-add_executable(text_test src/main.c src/text_render.c)
-target_link_libraries(text_test pico_stdlib pico_multicore hardware_dma hardware_irq hardware_vreg)
+add_executable(text_test src/main.c src/text_render.c src/text_link.c src/text_proto.c)
+pico_generate_pio_header(text_test ${CMAKE_CURRENT_LIST_DIR}/src/spi_slave_rx.pio)
+target_link_libraries(text_test pico_stdlib pico_multicore hardware_dma hardware_irq hardware_vreg
+                      hardware_i2c hardware_pio hardware_clocks)
 target_compile_options(text_test PRIVATE -O3 -Wall -Wextra)
 if (HEXI_BOARD STREQUAL "pico2")
     target_compile_definitions(text_test PRIVATE HEXI_BOARD_PICO2=1)
