@@ -1,6 +1,6 @@
 # Plan: text mode
 
-Status: **proposal, nothing built.** The first user would be TildaText, a planned
+Status: **step 1 written ([firmware/text-test](firmware/text-test)), not yet run on hardware.** The first user would be TildaText, a planned
 text editor for the badge.
 
 ## What it does
