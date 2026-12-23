@@ -365,8 +365,8 @@ architecture, BOM, and costing this bench work was de-risking, is in
 [`HISTORY.md`](HISTORY.md).
 
 **Schematic v0.1 is done** (`hardware/rp2350-hdmi-hexpansion.kicad_sch`,
-28/09/26). The PCB layout is in progress; to start it from the schematic, run
-*Tools → Update PCB from Schematic*. Every part has a JLCPCB/LCSC number,
+28/09/26). The PCB layout is in progress (see `hardware/TODO.md`). After a
+schematic change, run *Tools → Update PCB from Schematic*. Every part has a JLCPCB/LCSC number,
 and its symbol, footprint and 3D model are in the project library
 `hardware/lib/jlc.*`, pulled with
 [easyeda2kicad](https://github.com/uPesy/easyeda2kicad.py). KiCad's ERC is
