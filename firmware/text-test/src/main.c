@@ -3,7 +3,6 @@
 // taken to draw each line. Steps 1 and 2 of hdmi-text-mode-plan.md.
 // The video timing and HSTX setup are copied from ../pio-testcard/src/main.c.
 #include <stdio.h>
-#include <string.h>
 #include "hardware/clocks.h"
 #include "hardware/dma.h"
 #include "hardware/gpio.h"
@@ -213,7 +212,12 @@ static void __not_in_flash_func(take_screen)(void) {
     proto_lock();
     const uint32_t *from = (const uint32_t *)cells;
     uint32_t *to = (uint32_t *)shown;
-    for (int i = 0; i < TEXT_CELL_BYTES / 4; i++) to[i] = from[i];
+    for (int i = 0; i < TEXT_CELL_BYTES / 4; i++) {
+        to[i] = from[i];
+        // Stops the compiler calling memcpy instead: that is in flash, where a cache miss can
+        // hold up the video interrupt until the picture loses its place.
+        __compiler_memory_barrier();
+    }
     shown_cursor_col = proto_cursor_col;
     shown_cursor_row = proto_cursor_row;
     proto_unlock();

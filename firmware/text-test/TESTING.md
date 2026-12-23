@@ -68,7 +68,9 @@ With the splitter:
 3. `mpremote run badge/spi_test.py`: 50 of 50 screens. If SPI will not open, try `SPI_ID = 2`.
    Run it twice, then `mpremote run badge/spi_reopen_test.py`: 20 of 20.
 4. `mpremote run badge/style_test.py`: each style looks right.
-5. `mpremote cp badge/textmode.py :textmode.py`, then `mpremote run badge/textmode_demo.py`:
+5. Record `mpremote run badge/tear_test.py`: no frame with two colours, or with a row missing
+   while it scrolls.
+6. `mpremote cp badge/textmode.py :textmode.py`, then `mpremote run badge/textmode_demo.py`:
    the same screen over I2C and then SPI, with the time each took.
 
 Read the counters again after each step. `worst_cycles` is the highest since reset.
@@ -107,8 +109,22 @@ from a proto hexpansion in port 1, USB video grabber connected directly.
 - **Grabber recordings:** still screen, 15 s (644 frames): `blank` 0, `changed` 0. During the I2C,
   SPI and demo tests, 42 s (2425 frames): no dropouts. The 83 counted as `blank` all had text on a
   nearly empty screen. The grabber missed some frames, so a one-frame glitch could be missed.
-- **Tearing:** one frame of the scrolling demo had a line missing: the screen is drawn while the
-  text is being moved. Changing the text only between frames should cure it.
+- **Tearing, found and fixed:** the screen was drawn while the text was being changed. It is now
+  copied in the vertical blank and drawn from the copy, and the text for a new line travels with
+  the scroll command. `badge/tear_test.py`, recorded before and after (the "before" run sends the
+  scroll and the new line as two commands, as `print()` did):
+
+  | Recorded frames | Before | After |
+  |---|---:|---:|
+  | Torn, while the whole screen flips colour | 222 of 624 | 0 of 678 |
+  | Row missing, while scrolling | 190 of 224 | 0 of 223 |
+
+- **Keep the video core out of flash.** The first version of that copy was compiled into a call
+  to `memcpy`, which is in flash. About a second after most resets the picture lost its place and
+  went black (160 "frames" a second). With the copy in RAM: 16 of 16 resets good.
+- After the change: I2C 116 of 116, SPI 50 of 50 twice, reopen 20 of 20, demo right over both
+  buses (I2C 251 ms, SPI 474 ms), worst 2702 of 4000 cycles, late 0.
+- **Decision:** I2C is the default for `textmode.py`; SPI stays as an option.
 - **Not done:** `tools/read_stats.py` (no Debug Probe; the counters are from the bottom row).
 
 ## Back to mirroring
