@@ -1,0 +1,51 @@
+# Testing text mode on real hardware (from a Raspberry Pi)
+
+For Brian, or a Claude Code session on the Pi. Nothing here has run on hardware yet.
+
+## Rules
+
+- **Ask Brian before flashing, or running anything on the badge**, and say what will happen.
+- **Never connect USB to the Pico while the badge's 3V3 is on its VSYS pin.** Flash over SWD.
+- The video timing is copied from the working mirror firmware. Don't change it, the clock
+  or the voltage to make a test pass; report what was measured instead.
+- Check for `TXT1` before writing over I2C (the badge scripts already do).
+
+## Setup
+
+- Branch `feature/text-mode-test`.
+- Packages: `gcc-arm-none-eabi libnewlib-arm-none-eabi cmake openocd`, and `mpremote` (pip).
+- Pico SDK 2.x with `PICO_SDK_PATH` set. If openocd has no `target/rp2350.cfg`, use
+  Raspberry Pi's build of openocd.
+- Wiring: the Pico 2 to badge port 4 as in the main [README](../../README.md); the Debug
+  Probe's three-pin lead to the Pico's `SWCLK`, `GND`, `SWDIO`; the badge on USB to the Pi.
+
+## Build and flash
+
+```
+cmake -S . -B build -DHEXI_BOARD=pico2 && make -C build -j4
+openocd -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c "adapter speed 5000" \
+        -c "program build/text_test.elf verify reset exit"
+```
+
+The badge app [SWD-Probe](https://github.com/Corteil/tildagon-SWD-Probe) can flash the
+`.uf2` instead. Don't have it and the Debug Probe wired to the Pico at once.
+
+## Tests, in order
+
+1. **On its own.** Monitor shows the test screen. `tools/read_stats.py build/text_test.elf`:
+   `late_lines` 0, `worst_cycles` under 4000, `frames` rising by about 60 a second.
+2. `mpremote run badge/i2c_test.py`: all 116 commands carried out, none dropped.
+3. `mpremote run badge/spi_test.py`: 50 of 50 screens. If SPI will not open, try `SPI_ID = 2`.
+4. `mpremote run badge/style_test.py`: each style looks right.
+
+Read the counters again after each step. `worst_cycles` is the highest since reset.
+
+## Report
+
+For each step: what each script printed (including the times), the counters, and what the
+monitor showed (flicker, tearing, dropouts). Brian needs to judge the picture, unless a
+capture device is plugged into the Pi. The times decide between I2C and SPI.
+
+## Back to mirroring
+
+Flash `../pio-testcard` built with `-DHEXI_BOARD=pico2` (target `pio_testcard`).

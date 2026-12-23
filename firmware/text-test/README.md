@@ -9,6 +9,8 @@ receiver and pins. Video runs on core1, both receivers on core0. The HDMI +5 V b
 (GPIO6) is left undriven. This firmware does not pretend to be a full ID EEPROM, so the
 badge will not auto-start any app.
 
+On a Raspberry Pi with a Debug Probe, follow [TESTING.md](TESTING.md).
+
 ## Build and flash
 
 ```
