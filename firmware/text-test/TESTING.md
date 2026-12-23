@@ -1,6 +1,7 @@
 # Testing text mode on real hardware (from a Raspberry Pi)
 
-For Brian, or a Claude Code session on the Pi. Nothing here has run on hardware yet.
+For Brian, or a Claude Code session on the Pi. First run on 23 December 2026: see
+[Results](#results).
 
 ## Rules
 
@@ -31,7 +32,9 @@ openocd -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c "adapter speed 5000" 
 ```
 
 The badge app [SWD-Probe](https://github.com/Corteil/tildagon-SWD-Probe) can flash the
-`.uf2` instead. Don't have it and the Debug Probe wired to the Pico at once.
+`.uf2` instead. Don't have it and the Debug Probe wired to the Pico at once. If the screen stays
+black afterwards, reset the Pico through its `RUN` pin (the button, or `LS_A` from the badge):
+its second core can be left locked up by flashing over a running program.
 
 ## The video grabber
 
@@ -63,6 +66,7 @@ With the splitter:
    `late_lines` 0, `worst_cycles` under 4000, `frames` rising by about 60 a second.
 2. `mpremote run badge/i2c_test.py`: all 116 commands carried out, none dropped.
 3. `mpremote run badge/spi_test.py`: 50 of 50 screens. If SPI will not open, try `SPI_ID = 2`.
+   Run it twice, then `mpremote run badge/spi_reopen_test.py`: 20 of 20.
 4. `mpremote run badge/style_test.py`: each style looks right.
 5. `mpremote cp badge/textmode.py :textmode.py`, then `mpremote run badge/textmode_demo.py`:
    the same screen over I2C and then SPI, with the time each took.
@@ -74,6 +78,34 @@ Read the counters again after each step. `worst_cycles` is the highest since res
 For each step: what each script printed (including the times), the counters, and what the
 grabber showed (dropouts, tearing, wrong characters), with the odd frames. Ask Brian what
 he saw on the monitor. The times decide between I2C and SPI.
+
+## Results
+
+23 December 2026: Pico 2 + DVI Sock on badge port 2 (`PORT` changed in the scripts), flashed
+from a proto hexpansion in port 1, USB video grabber connected directly.
+
+| Test | Result |
+|---|---|
+| On its own | Screen correct |
+| I2C | 116 of 116 commands, none dropped |
+| SPI | 50 of 50 screens, twice |
+| SPI opened and closed 20 times | 20 of 20 |
+| Styles | All 16 right |
+| `textmode.py` demo | Right over both buses |
+| Counters at the end | worst 2844 of 4000 cycles, late 0 |
+
+| Time | I2C | SPI |
+|---|---:|---:|
+| One character | 0.7 ms | whole screen |
+| One line of 80 | 6.1 ms | whole screen |
+| Whole screen in colour | 358 ms (29 lines) | 4.1 ms |
+| Demo, 40 scrolling lines | 334 ms | 468 ms |
+
+- **Found and fixed:** on the first run SPI worked once, then nothing was recognised. The badge
+  makes a stray clock pulse each time it closes or opens its SPI, and the receiver counted it as
+  a bit. It now starts afresh when chip select goes high (`cs_high_isr` in `src/text_link.c`).
+- **Not done:** a grabber recording (`tools/grab.py`) to look for flicker and dropouts, and
+  `tools/read_stats.py` (there was no Debug Probe; the counters are from the bottom row).
 
 ## Back to mirroring
 

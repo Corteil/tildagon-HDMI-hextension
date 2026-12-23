@@ -9,14 +9,17 @@ What a new session needs to pick this up. The [README](README.md) has the detail
 | Screen mirror (`firmware/pio-testcard`) | Works on hardware (Metro RP2350, Pico 2 + DVI Sock). Latest release: `pico2-v4` |
 | 10 s wait before the disconnected screen | Works on the Pico 2 (23 December 2026: 9.8 to 10.8 s, timed from an HDMI capture). Released in `pico2-v4` |
 | Release workflow (`.github/workflows/release.yml`) | Works: `pico2-v4` was its first publish, checksum checked |
-| 80×30 text mode, `textmode.py` | On branch `feature/text-mode-test` only. Computer tests pass; **never run on hardware** |
+| 80×30 text mode, `textmode.py` | On branch `feature/text-mode-test` only. Works on a Pico 2 over I2C and SPI ([results](firmware/text-test/TESTING.md#results)); no grabber recording yet |
 | PCB | Layout is a work in progress; see `hardware/TODO.md` (HDMI tracks to reroute) and `hardware/DESIGN_REVIEW.md` |
 
 ## Next, in order
 
-1. Run the text mode tests: `firmware/text-test/TESTING.md` on `feature/text-mode-test`.
+1. Text mode: record the picture with `tools/grab.py` and look for flicker or dropouts.
 2. Choose I2C or SPI from the measured times. Merge the branch only after that.
-3. Later: 40-column mode, PCB.
+3. Mirror firmware: `pio-testcard` has the same SPI receiver, without the fix made in
+   `text-test/src/text_link.c` (`cs_high_isr`). Try it there: it may be why the mirror needs a
+   Pico reset between detaching and attaching (not proven).
+4. Later: 40-column mode, PCB.
 
 ## Take care
 

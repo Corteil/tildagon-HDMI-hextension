@@ -1,8 +1,8 @@
 # Plan: text mode
 
-Status: **steps 1 and 2 written ([firmware/text-test](firmware/text-test)), not yet run on hardware.**
-Both SPI (below) and I2C commands (see that folder's README) are being tried; one will be chosen
-after testing.
+Status: **steps 1 and 2 work on a Pico 2** (23 December 2026,
+[results](firmware/text-test/TESTING.md#results)). Both SPI (below) and I2C commands (see
+[firmware/text-test](firmware/text-test)) work; which to use is still to be decided.
 The first user would be TildaText, a planned text editor for the badge.
 
 ## What it does

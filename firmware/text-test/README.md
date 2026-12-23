@@ -2,7 +2,8 @@
 
 Steps 1 and 2 of [hdmi-text-mode-plan.md](../../hdmi-text-mode-plan.md): an 80×30 screen on
 the whole 640×480 output. It starts with a fixed test screen, then shows what the badge
-sends, over **I2C** (commands) or **SPI** (whole screens). **Not yet run on hardware.**
+sends, over **I2C** (commands) or **SPI** (whole screens). It works on a Pico 2: see the
+[results](TESTING.md#results).
 
 The video timing and HSTX setup are copied unchanged from `../pio-testcard`, as are the SPI
 receiver and pins. Video runs on core1, both receivers on core0. The HDMI +5 V boost enable
@@ -36,6 +37,7 @@ select, plus the I2C pair). Change `PORT` at the top of the scripts for another 
 ```
 mpremote run badge/i2c_test.py
 mpremote run badge/spi_test.py
+mpremote run badge/spi_reopen_test.py  # opens and closes SPI, with stray clock pulses
 mpremote run badge/style_test.py   # steps through every colour, scanline and font style
 ```
 
