@@ -13,11 +13,13 @@ For Brian, or a Claude Code session on the Pi. Nothing here has run on hardware 
 ## Setup
 
 - Branch `feature/text-mode-test`.
-- Packages: `gcc-arm-none-eabi libnewlib-arm-none-eabi cmake openocd`, and `mpremote` (pip).
+- Packages: `gcc-arm-none-eabi libnewlib-arm-none-eabi cmake openocd ffmpeg python3-numpy
+  v4l-utils`, and `mpremote` (pip).
 - Pico SDK 2.x with `PICO_SDK_PATH` set. If openocd has no `target/rp2350.cfg`, use
   Raspberry Pi's build of openocd.
 - Wiring: the Pico 2 to badge port 4 as in the main [README](../../README.md); the Debug
-  Probe's three-pin lead to the Pico's `SWCLK`, `GND`, `SWDIO`; the badge on USB to the Pi.
+  Probe's three-pin lead to the Pico's `SWCLK`, `GND`, `SWDIO`; the badge on USB to the Pi; the Pico's
+  HDMI into the video grabber on the Pi.
 
 ## Build and flash
 
@@ -30,9 +32,25 @@ openocd -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c "adapter speed 5000" 
 The badge app [SWD-Probe](https://github.com/Corteil/tildagon-SWD-Probe) can flash the
 `.uf2` instead. Don't have it and the Debug Probe wired to the Pico at once.
 
+## The video grabber
+
+`v4l2-ctl --list-devices` shows its `/dev/video` number. Then:
+
+```
+tools/grab.py /tmp/step1 --device /dev/video0 --seconds 10
+```
+
+Look at the saved frames. With a still screen, `blank` and `changed` should both be 0.
+While a test script is sending, `changed` is expected, so go by `blank` and the saved
+frames. Start the recording first, in the background, then the script.
+
+A grabber usually compresses the picture and may not take all 60 frames a second, so it can
+miss a very short glitch and colours are only approximate. `late_lines` still counts lines
+drawn too late.
+
 ## Tests, in order
 
-1. **On its own.** Monitor shows the test screen. `tools/read_stats.py build/text_test.elf`:
+1. **On its own.** The grabbed picture shows the test screen. `tools/read_stats.py build/text_test.elf`:
    `late_lines` 0, `worst_cycles` under 4000, `frames` rising by about 60 a second.
 2. `mpremote run badge/i2c_test.py`: all 116 commands carried out, none dropped.
 3. `mpremote run badge/spi_test.py`: 50 of 50 screens. If SPI will not open, try `SPI_ID = 2`.
@@ -43,8 +61,8 @@ Read the counters again after each step. `worst_cycles` is the highest since res
 ## Report
 
 For each step: what each script printed (including the times), the counters, and what the
-monitor showed (flicker, tearing, dropouts). Brian needs to judge the picture, unless a
-capture device is plugged into the Pi. The times decide between I2C and SPI.
+grabber showed (dropouts, tearing, wrong characters), with the odd frames. Ask Brian to
+look at a real monitor once for flicker and colour. The times decide between I2C and SPI.
 
 ## Back to mirroring
 
