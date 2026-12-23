@@ -1,6 +1,8 @@
 # Plan: text mode
 
-Status: **step 1 written ([firmware/text-test](firmware/text-test)), not yet run on hardware.** The first user would be TildaText, a planned
+Status: **steps 1 and 2 written ([firmware/text-test](firmware/text-test)), not yet run on hardware.**
+Both SPI (below) and I2C commands (see that folder's README) are being tried; one will be chosen
+after testing.
 text editor for the badge.
 
 ## What it does

@@ -1,11 +1,13 @@
-# text-test: text mode test screen
+# text-test: text mode test
 
-Step 1 of [hdmi-text-mode-plan.md](../../hdmi-text-mode-plan.md): a fixed 80×30 screen on
-the whole 640×480 output, to check that the RP2350 can draw text in time. It receives
-nothing over SPI and needs no badge. **Not yet run on hardware.**
+Steps 1 and 2 of [hdmi-text-mode-plan.md](../../hdmi-text-mode-plan.md): an 80×30 screen on
+the whole 640×480 output. It starts with a fixed test screen, then shows what the badge
+sends, over **I2C** (commands) or **SPI** (whole screens). **Not yet run on hardware.**
 
-The video timing and HSTX setup are copied unchanged from `../pio-testcard`. The HDMI +5 V
-boost enable (GPIO6) is left undriven.
+The video timing and HSTX setup are copied unchanged from `../pio-testcard`, as are the SPI
+receiver and pins. Video runs on core1, both receivers on core0. The HDMI +5 V boost enable
+(GPIO6) is left undriven. This firmware does not pretend to be a full ID EEPROM, so the
+badge will not auto-start any app.
 
 ## Build and flash
 
@@ -18,16 +20,53 @@ Hold BOOTSEL while plugging in, then copy `build/text_test.uf2` to the drive.
 
 ## What to look for
 
-- A steady picture with both column rulers complete and a blinking underline cursor.
-- `worst line NNNN of 4000 cycles`: the longest time taken to draw one line. It should
-  be well under 4000.
-- `late lines`: should stay at 0.
-- The block of colour-changing characters at the bottom is the worst case for drawing.
+- A steady picture with the column ruler along the top and a blinking underline cursor.
+- `worst NNNN/4000` on the bottom row: the longest time taken to draw one line, in clock
+  cycles. It should be well under 4000.
+- `late`: should stay at 0.
+- The block of colour-changing characters is the worst case for drawing.
 
-## Computer test
+## Test from the badge
+
+Wired to the badge as for `pio-testcard` (port 4: `HS_F` data, `HS_G` clock, `HS_H` chip
+select, plus the I2C pair). Change `PORT` at the top of the scripts for another port.
+
+```
+mpremote run badge/i2c_test.py
+mpremote run badge/spi_test.py
+```
+
+Each prints the time taken and how much the hexpansion received. Watch the monitor during
+both for flicker or dropouts, then check `late` and `worst`. The SPI script reads its
+count back over I2C.
+
+## I2C protocol
+
+Address 0x50, 16-bit register addresses, one command per write:
+
+| Register | Use |
+|---|---|
+| `0x8000` | Read: `TXT1`, columns, rows, then commands done, dropped, SPI screens (u16, low byte first) |
+| `0x8010` | Write: a command byte and its values |
+
+| Command | Values |
+|---|---|
+| 1 clear | colour |
+| 2 text | column, row, colour, characters |
+| 3 cells | column, row, then character and colour pairs |
+| 4 cursor | column, row, visible |
+| 5 scroll | top row, bottom row, lines (signed, + is up), colour |
+
+A command is at most 192 bytes. **Check for `TXT1` before writing:** the mirror firmware
+would wrap such a write round onto its ID data.
+
+SPI uses the `TDHT` frame from the plan.
+
+## Computer tests
 
 ```
 cc -Wall -Isrc tests/test_render.c src/text_render.c -o /tmp/test_render && /tmp/test_render screen.ppm
+python3 tests/test_proto.py   # runs the badge scripts against the protocol code
 ```
 
 ## Font
