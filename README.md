@@ -285,6 +285,22 @@ off saves power, so it is controlled from the badge:
   `HISTORY.md`) puts the boost enable on GPIO29 and the Qwiic I2C1 on GPIO6/7,
   so `PIN_BOOST_EN` will need to follow whichever the board uses.
 
+### Round mask switch (added 23/12/26)
+
+The mirror hides the corners of the badge's square picture behind a grey-edged circle, to match
+the badge's round screen. To show the whole square instead, write 0 to address `0x21` of the
+emulated EEPROM; write 1 to bring the circle back. From the badge, with the hexpansion in port 4:
+
+```python
+from machine import I2C
+I2C(4).writeto_mem(0x50, 0x21, b"\x00", addrsize=16)  # square; b"\x01" for round
+```
+
+It changes on the next video frame, with the mirror attached or not. **The mask is on at boot and
+after every reset.** tildagon-hdmi-manager has a switch for it (Info tile, "Round mask"), saved as
+`hdmi_round_mask` (default on); that app and the relay app both apply the saved setting after a
+reset. Firmware up to `pico2-v5` ignores it.
+
 ### Manual method (fallback)
 
 If `LS_A` isn't wired to `RUN`, or the automatic reset misses, the original

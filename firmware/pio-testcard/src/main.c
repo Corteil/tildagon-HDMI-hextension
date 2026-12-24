@@ -330,6 +330,10 @@ static uint32_t vactive_line[] = {
 // length for the current row.
 static uint32_t left_mask_buf[ZERO_BUF_WORDS];
 static uint32_t right_mask_buf[ZERO_BUF_WORDS];
+static uint32_t black_buf[ZERO_BUF_WORDS];  // the sides when the round mask is off
+
+static volatile bool round_mask_wanted = true;  // set by the main loop from the badge's setting
+static bool round_mask = true;                  // what this frame uses, changed between frames
 
 static uint16_t lerp565(uint16_t from, uint16_t to, float t) {
     int fr = (from >> 11) & 0x1F, fg = (from >> 5) & 0x3F, fb = from & 0x1F;
@@ -372,6 +376,7 @@ void __scratch_x("") dma_irq_handler(void) {
     dma_hw->intr = 1u << ch_num;
     dma_pong = !dma_pong;
 
+    if (v_scanline == 0) round_mask = round_mask_wanted;
     if (v_scanline == 0 && back_buffer_ready) {
         front_index = 1 - front_index;
         back_buffer_ready = false;
@@ -392,7 +397,7 @@ void __scratch_x("") dma_irq_handler(void) {
     }
 
     uint v_active = v_scanline - (MODE_V_TOTAL_LINES - MODE_V_ACTIVE_LINES);
-    uint half_width = row_half_width[v_active];
+    uint half_width = round_mask ? row_half_width[v_active] : DBL_W / 2;
     uint left_black = PILLARBOX + (DBL_W / 2 - half_width);
     uint right_black = left_black;
 
@@ -402,7 +407,7 @@ void __scratch_x("") dma_irq_handler(void) {
         active_phase = 1;
     } else if (active_phase == 1) {
         uint left_words = left_black / 2;
-        ch->read_addr = (uintptr_t)(&left_mask_buf[ZERO_BUF_WORDS - left_words]);
+        ch->read_addr = (uintptr_t)(&(round_mask ? left_mask_buf : black_buf)[ZERO_BUF_WORDS - left_words]);
         ch->transfer_count = left_words;
         active_phase = 2;
     } else if (active_phase == 2) {
@@ -412,7 +417,7 @@ void __scratch_x("") dma_irq_handler(void) {
         ch->transfer_count = half_width;
         active_phase = 3;
     } else {
-        ch->read_addr = (uintptr_t)right_mask_buf;
+        ch->read_addr = (uintptr_t)(round_mask ? right_mask_buf : black_buf);
         ch->transfer_count = right_black / 2;
         active_phase = 0;
         v_scanline = (v_scanline + 1) % MODE_V_TOTAL_LINES;
@@ -494,7 +499,10 @@ static void hstx_dvi_init(void) {
     dma_channel_start(DMACH_PING);
 }
 
-static void core1_video_entry(void) {
+// In RAM, not flash: when core0 runs code that isn't in the flash cache yet (the first frame from
+// the badge), core1 fetching this loop from flash could be held up long enough to delay the video
+// interrupt, and the picture lost its place and stayed black until the next reset.
+static void __not_in_flash_func(core1_video_entry)(void) {
     hstx_dvi_init();
     for (;;) {
         tight_loop_contents();
@@ -953,6 +961,7 @@ int main(void) {
         spi0_process_ring();
 
         gpio_put(PIN_BOOST_EN, (eeprom_i2c_ctrl() & EEPROM_CTRL_BOOST_EN) != 0);
+        round_mask_wanted = eeprom_i2c_round_mask();
 
         if (total_bytes_seen != last_total_bytes_seen) {
             last_total_bytes_seen = total_bytes_seen;

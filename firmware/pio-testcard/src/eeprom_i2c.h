@@ -50,6 +50,12 @@ void eeprom_i2c_start(void);
 #define EEPROM_CTRL_BOOST_EN (1u << 0)
 uint8_t eeprom_i2c_ctrl(void);
 
+// Round mask: a second control byte, at 0x21. 1 (the default at boot) hides the corners of the
+// badge's square picture behind the grey-edged circle, 0 shows the whole square, e.g.
+// i2c.writeto_mem(0x50, 0x21, b"\x00", addrsize=16). It has its own byte because older badge apps
+// write all of 0x20 when they set the boost, which would undo it.
+bool eeprom_i2c_round_mask(void);
+
 // Diagnostics: how many read/write byte events the ISR has serviced,
 // and whether the header (byte 0) has ever been read.
 uint32_t eeprom_i2c_read_count(void);
