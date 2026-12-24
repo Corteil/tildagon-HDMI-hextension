@@ -297,8 +297,9 @@ I2C(4).writeto_mem(0x50, 0x21, b"\x00", addrsize=16)  # square; b"\x01" for roun
 ```
 
 It changes on the next video frame, with the mirror attached or not. **The mask is on at boot and
-after every reset**, and the badge apps reset the Pico before they attach, so send it after
-attaching. Firmware up to `pico2-v5` ignores it.
+after every reset.** tildagon-hdmi-manager has a switch for it (Info tile, "Round mask"), saved as
+`hdmi_round_mask` (default on); that app and the relay app both apply the saved setting after a
+reset. Firmware up to `pico2-v5` ignores it.
 
 ### Manual method (fallback)
 

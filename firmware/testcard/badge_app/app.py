@@ -159,13 +159,25 @@ def _boost_set(value):
         print("boost save:", e)
 
 
+def _round_mask_get():
+    # Set in tildagon-hdmi-manager: settings key hdmi_round_mask, default on.
+    try:
+        import settings
+        v = settings.get("hdmi_round_mask")
+        return True if v is None else v
+    except Exception:
+        return True
+
+
 def _boost_apply(port, on):
     # The firmware keeps the boost enable in byte 0x20 of its emulated
     # EEPROM (bit 0, see the firmware's eeprom_i2c.h). It boots with the
     # boost on, so the saved setting is re-applied after each reset.
+    # The next byte, 0x21, is the round mask, which goes with it.
     try:
         from machine import I2C
-        I2C(port).writeto_mem(0x50, 0x20, bytes([1 if on else 0]), addrsize=16)
+        I2C(port).writeto_mem(
+            0x50, 0x20, bytes([1 if on else 0, 1 if _round_mask_get() else 0]), addrsize=16)
     except Exception as e:
         print("boost write:", e)
 
