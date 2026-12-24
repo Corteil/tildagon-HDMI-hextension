@@ -163,6 +163,7 @@ def session(bus):
         s.print("line %d" % i)
     s.print("x" * 100 + "\n\u00e9 end", 0x0E)
     s.write(1, 3, "moved", 0x0B)
+    s.cells(78, 4, b"a\x0Ab\x0Bcut off")
     s.scroll(-2, 3, 10, 0x20)
     s.scroll(99, 12, 14, 0x30)
     s.scroll(-1, 16, 18, 0x0C, "new top row")

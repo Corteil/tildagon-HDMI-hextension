@@ -24,7 +24,7 @@ MONO, RETRO = 0, 1                      # fonts
 _ADDR, _STATUS, _COMMAND = 0x50, 0x8000, 0x8010
 _MODE = 0x22  # 0 mirror, 1 text; reads 0xFF on firmware that only does text
 _VID, _PID = 0x1969, 0x4544
-_CLEAR, _TEXT, _CURSOR, _SCROLL, _STYLE = 1, 2, 4, 5, 6
+_CLEAR, _TEXT, _CELLS, _CURSOR, _SCROLL, _STYLE = 1, 2, 3, 4, 5, 6
 _BAUD = 10_000_000
 
 
@@ -119,6 +119,17 @@ class TextMode:
             self._cells[at + i * 2 + 1] = colour
         if data:
             self._send(_TEXT, col, row, colour, data=data)
+
+    def cells(self, col, row, data):
+        """Characters in many colours in one go: a character byte, then a colour byte, for
+        each. What runs past the right edge is cut off."""
+        if not (0 <= col < COLS and 0 <= row < ROWS):
+            return
+        data = data[:(COLS - col) * 2]
+        at = (row * COLS + col) * 2
+        self._cells[at:at + len(data)] = data
+        if data:
+            self._send(_CELLS, col, row, data=data)
 
     def scroll(self, lines=1, top=0, bottom=ROWS - 1, colour=0x07, text=""):
         """Move rows top..bottom up by lines (down if negative), blanking what is left.
