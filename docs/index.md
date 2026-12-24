@@ -139,6 +139,11 @@ with `tildagon-hdmi-manager` (Info tile, "5V boost"). The same tile has a "Round
 switch (from `pico2-v6`): on shows the badge's picture as a circle, off shows the whole square. Both
 apps send both settings to the Pico just before attaching, so they last across resets.
 
+From `pico2-v7` badge apps can also show **text** on the monitor, 80 characters by 30 lines, and go
+back to the mirror when they finish. See
+[text mode](https://github.com/Corteil/tildagon-HDMI-hextension#text-mode-added-241226) for how to use
+it in an app, and a demo to try.
+
 If `LS_A` isn't wired to `RUN`, or the automatic reset misses, use the
 **manual method**:
 
