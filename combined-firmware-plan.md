@@ -1,6 +1,6 @@
 # Plan: mirror and text in one firmware
 
-Status: **agreed, step 1 in progress** on branch `feature/combined-firmware` (24 December 2026).
+Status: **agreed, step 1 done** on branch `feature/combined-firmware` (24 December 2026).
 
 One Pico firmware that starts as the screen mirror, as now, and switches to 80×30 text when a
 badge app asks. No flashing to change mode. It would be released as `pico2-v7`.
@@ -93,6 +93,10 @@ Each ends with something that works, and is not started until the one before pas
    both firmwares, and add that folder to the release workflow's triggers. One copy means a fix
    cannot miss one of them, as happened with the SPI receiver.
    *Pass:* both build, the text tests on the computer pass, no change in behaviour.
+   **Done:** tests pass; both built files are the same as before, apart from the build date.
+   **Left:** adding `'firmware/common/**'` to the paths in `.github/workflows/release.yml`. The Pi's
+   GitHub login may not change workflow files. Until then a change to that folder alone does not
+   start a build; release tags always do.
 2. **One I2C handler** in the mirror firmware, serving the EEPROM and the text registers. Text is
    stored but not shown yet.
    *Pass:* the EEPROM reads back byte for byte the same as `pico2-v6`; the relay app starts after 10

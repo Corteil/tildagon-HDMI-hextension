@@ -82,7 +82,7 @@ SPI uses the `TDHT` frame from the plan, with the style in its flags byte.
 ## Computer tests
 
 ```
-cc -Wall -Isrc tests/test_render.c src/text_render.c -o /tmp/test_render && /tmp/test_render screen.ppm
+cc -Wall -Isrc -I../common tests/test_render.c ../common/text_render.c -o /tmp/test_render && /tmp/test_render screen.ppm
 python3 tests/test_proto.py   # runs the badge scripts against the protocol code
 ```
 
@@ -93,7 +93,7 @@ The drawing work per character is the same in every style. 40 columns is not don
 
 | Font | Source | Licence |
 |---|---|---|
-| mono | Spleen 8x16, Frederic Cambus | BSD 2-clause ([LICENSE-Spleen](LICENSE-Spleen)) |
+| mono | Spleen 8x16, Frederic Cambus | BSD 2-clause ([LICENSE-Spleen](../common/LICENSE-Spleen)) |
 | retro | Unscii 8x8 by viznut, rows doubled | Public domain |
 
-`tools/make_font.py` rebuilds `src/font8x16.h` from `spleen-8x16.bdf` and `unscii-8.hex`.
+`tools/make_font.py` rebuilds `../common/font8x16.h` from `spleen-8x16.bdf` and `unscii-8.hex`.

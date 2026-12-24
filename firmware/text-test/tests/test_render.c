@@ -1,5 +1,5 @@
 // Computer test of the renderer. With a file name, also saves the test screen as a PPM.
-//   cc -Wall -Isrc tests/test_render.c src/text_render.c -o /tmp/test_render && /tmp/test_render
+//   cc -Wall -Isrc -I../common tests/test_render.c ../common/text_render.c -o /tmp/test_render && /tmp/test_render
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>

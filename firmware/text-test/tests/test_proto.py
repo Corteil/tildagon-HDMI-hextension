@@ -14,7 +14,7 @@ import time
 import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "..", "src")
+SRC = os.path.join(HERE, "..", "..", "common")
 lib_path = os.path.join(tempfile.mkdtemp(), "proto.so")
 subprocess.check_call(["cc", "-shared", "-fPIC", "-Wall", "-Wextra", "-I" + SRC,
                        os.path.join(SRC, "text_proto.c"), os.path.join(SRC, "text_render.c"), "-o", lib_path])
