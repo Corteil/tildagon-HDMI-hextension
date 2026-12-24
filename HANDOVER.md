@@ -12,14 +12,13 @@ What a new session needs to pick this up. The [README](README.md) has the detail
 | Round mask switch | Works on the Pico 2 (24 December 2026): byte `0x21` of the emulated EEPROM, set from tildagon-hdmi-manager and applied by the relay app after a restart. On `main`, **not released** (`pico2-v5` does not have it) |
 | Black picture after a reset | Fixed on `main`, **not released**. The video core's idle loop ran from flash and could be held up on the first frame. Quick restarts with attaches: `pico2-v5` lost the picture in 15 of 50, the fix in 0 of 63 |
 | Release workflow (`.github/workflows/release.yml`) | Works: `pico2-v4` was its first publish, checksum checked |
-| 80×30 text mode, `textmode.py` | On branch `feature/text-mode-test` only. Computer tests pass; **never run on hardware** |
+| 80×30 text mode, `textmode.py` | Works on a Pico 2, no tearing. I2C is the default, SPI optional ([results](firmware/text-test/TESTING.md#results)). A separate firmware: it does not mirror |
 | PCB | Layout is a work in progress; see `hardware/TODO.md` (HDMI tracks to reroute) and `hardware/DESIGN_REVIEW.md` |
 
 ## Next, in order
 
-1. Run the text mode tests: `firmware/text-test/TESTING.md` on `feature/text-mode-test`.
-2. Choose I2C or SPI from the measured times. Merge the branch only after that.
-3. Later: 40-column mode, PCB.
+1. Later: 40-column text mode, PCB.
+2. `firmware/mirror_debug` (a debugging tool) still has the old SPI receiver, without the reattach fix.
 
 ## Take care
 
