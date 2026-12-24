@@ -6,7 +6,7 @@ What a new session needs to pick this up. The [README](README.md) has the detail
 
 | Part | State |
 |---|---|
-| Screen mirror (`firmware/pio-testcard`) | Works on hardware (Metro RP2350, Pico 2 + DVI Sock). Latest release: `pico2-v6` |
+| Screen mirror (`firmware/pio-testcard`) | Works on hardware (Metro RP2350, Pico 2 + DVI Sock). Latest release: `pico2-v7` |
 | 10 s wait before the disconnected screen | Works on the Pico 2 (23 December 2026: 9.8 to 10.8 s, timed from an HDMI capture). Released in `pico2-v4` |
 | Reattaching without a Pico reset | Fixed in `pico2-v5`. Pico 2, 23 December 2026: 16 of 16 reattaches worked; `pico2-v4` managed 2 of 16 (every 8th). Frame loss unchanged (14%, v4 17%) |
 | Round mask switch | Works on the Pico 2 (24 December 2026): byte `0x21` of the emulated EEPROM, set from tildagon-hdmi-manager and applied by the relay app after a restart. Released in `pico2-v6` |

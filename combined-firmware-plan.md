@@ -3,10 +3,11 @@
 Status: **done, released as `pico2-v7`** (24 December 2026).
 
 One Pico firmware that starts as the screen mirror, as now, and switches to 80×30 text when a
-badge app asks. No flashing to change mode. It would be released as `pico2-v7`.
+badge app asks. No flashing to change mode. What follows is the plan as
+agreed, with the results added to each step.
 
-Today these are two firmwares: `firmware/pio-testcard` (mirror, `pico2-v6`) and
-`firmware/text-test` (text). Both work on the Pico 2, so this is mostly joining tested parts.
+Before this there were two firmwares: `firmware/pio-testcard` (mirror, `pico2-v6`) and
+`firmware/text-test` (text). Both worked on the Pico 2, so this was mostly joining tested parts.
 
 ## How it would look to an app
 

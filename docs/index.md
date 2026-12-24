@@ -95,8 +95,8 @@ involved, the 5 V pad stays unpowered.
    the copy finishes.
 4. Unplug the USB cable.
 
-The current release (`pico2-v6`) was built from commit `f4d3232` and has the
-checksum `052cee451b38148436e991133d9f025b1ad294bfa95e56ba80e864cba4c9d027`.
+The current release (`pico2-v7`) was built from commit `6597caf` and has the
+checksum `2aee8013c8396a98193f8ae6e6684fbfe6c587360f3a0204146cb276b0ebbbb5`.
 
 ## 4. First run
 
