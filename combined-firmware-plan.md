@@ -94,9 +94,6 @@ Each ends with something that works, and is not started until the one before pas
    cannot miss one of them, as happened with the SPI receiver.
    *Pass:* both build, the text tests on the computer pass, no change in behaviour.
    **Done:** tests pass; both built files are the same as before, apart from the build date.
-   **Left:** adding `'firmware/common/**'` to the paths in `.github/workflows/release.yml`. The Pi's
-   GitHub login may not change workflow files. Until then a change to that folder alone does not
-   start a build; release tags always do.
 2. **One I2C handler** in the mirror firmware, serving the EEPROM and the text registers. Text is
    stored but not shown yet.
    *Pass:* the EEPROM reads back byte for byte the same as `pico2-v6`; the relay app starts after 10
