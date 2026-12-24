@@ -56,6 +56,11 @@ uint8_t eeprom_i2c_ctrl(void);
 // write all of 0x20 when they set the boost, which would undo it.
 bool eeprom_i2c_round_mask(void);
 
+// Text mode: a third control byte, at 0x22. 0 (the default at boot) mirrors the badge's screen,
+// 1 shows the 80x30 text screen, which is written through the registers in
+// ../../common/text_proto.h in either mode.
+bool eeprom_i2c_text_mode(void);
+
 // Diagnostics: how many read/write byte events the ISR has serviced,
 // and whether the header (byte 0) has ever been read.
 uint32_t eeprom_i2c_read_count(void);

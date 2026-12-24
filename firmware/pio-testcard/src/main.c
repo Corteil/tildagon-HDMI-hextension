@@ -39,6 +39,7 @@
 #include "hardware/structs/bus_ctrl.h"
 #include "hardware/structs/hstx_ctrl.h"
 #include "hardware/structs/hstx_fifo.h"
+#include "hardware/structs/m33.h"
 #include "hardware/sync.h"
 #include "hardware/vreg.h"
 #include "pico/multicore.h"
@@ -372,6 +373,66 @@ static bool dma_pong = false;
 static volatile uint v_scanline = 2;
 static int active_phase = 0;
 
+// ----------------------------------------------------------------------------
+// Text mode (../../common, ../../../combined-firmware-plan.md). core1 draws each line of text just
+// before it is sent. The large colour table it needs is lent the mirror's back buffer while text
+// is shown; the front buffer keeps the last mirror picture for the way back.
+
+static uint8_t text_cells[TEXT_CELL_BYTES] __attribute__((aligned(4)));  // what the badge changes
+static uint8_t text_shown[TEXT_CELL_BYTES] __attribute__((aligned(4)));  // this frame's copy
+static int text_cursor_col = -1, text_cursor_row = 0;
+static uint32_t text_line[2][TEXT_LINE_WORDS];  // line y is drawn into text_line[y & 1]
+static spin_lock_t *text_lock;
+
+static volatile bool text_wanted = false;   // set by core0 once the colour table is ready
+static volatile bool text_mode = false;     // what is on the screen, changed only between frames
+static volatile bool text_drawing = false;  // core1 may be using the colour table
+static volatile int text_want_line = 0, text_drawn_line = -1;
+static volatile uint32_t text_frames = 0;
+static volatile uint32_t text_late_lines = 0, text_worst_cycles = 0;  // read over SWD
+
+// Interrupts stay on while it is held: core1 has a video interrupt to answer every line, and no
+// interrupt handler takes this lock.
+void __not_in_flash_func(proto_lock)(void) { spin_lock_unsafe_blocking(text_lock); }
+void __not_in_flash_func(proto_unlock)(void) { spin_unlock_unsafe(text_lock); }
+
+// Take a copy of the text for the next frame, so that a change never shows half done.
+static void __not_in_flash_func(text_take_screen)(void) {
+    proto_lock();
+    const uint32_t *from = (const uint32_t *)text_cells;
+    uint32_t *to = (uint32_t *)text_shown;
+    for (int i = 0; i < TEXT_CELL_BYTES / 4; i++) {
+        to[i] = from[i];
+        // Stops the compiler calling memcpy instead: that is in flash, where a cache miss can
+        // hold up the video interrupt until the picture loses its place.
+        __compiler_memory_barrier();
+    }
+    text_cursor_col = proto_cursor_col;
+    text_cursor_row = proto_cursor_row;
+    proto_unlock();
+}
+
+// core1's main loop: draws the line the interrupt asks for
+static void __not_in_flash_func(text_draw_wanted)(void) {
+    text_drawing = true;
+    __dmb();  // core0 sees this before text_mode is read: it waits for both to be false
+    if (text_mode) {
+        const int y = text_want_line;
+        if (y != text_drawn_line) {
+            if (y == 0) text_take_screen();
+            const uint32_t start = m33_hw->dwt_cyccnt;
+            const bool blink_on = (text_frames / 30) & 1;
+            text_render_line(text_line[y & 1], text_shown, y, blink_on ? text_cursor_col : -1,
+                             text_cursor_row);
+            const uint32_t taken = m33_hw->dwt_cyccnt - start;
+            text_drawn_line = y;
+            if (taken > text_worst_cycles) text_worst_cycles = taken;
+        }
+    }
+    __dmb();
+    text_drawing = false;
+}
+
 void __scratch_x("") dma_irq_handler(void) {
     hstx_irq_count++;
     uint ch_num = dma_pong ? DMACH_PONG : DMACH_PING;
@@ -379,7 +440,14 @@ void __scratch_x("") dma_irq_handler(void) {
     dma_hw->intr = 1u << ch_num;
     dma_pong = !dma_pong;
 
-    if (v_scanline == 0) round_mask = round_mask_wanted;
+    if (v_scanline == 0) {
+        round_mask = round_mask_wanted;
+        if (text_wanted && !text_mode) {  // core1 now has the whole vertical blank for line 0
+            text_drawn_line = -1;
+            text_want_line = 0;
+        }
+        text_mode = text_wanted;
+    }
     if (v_scanline == 0 && back_buffer_ready) {
         front_index = 1 - front_index;
         back_buffer_ready = false;
@@ -400,6 +468,28 @@ void __scratch_x("") dma_irq_handler(void) {
     }
 
     uint v_active = v_scanline - (MODE_V_TOTAL_LINES - MODE_V_ACTIVE_LINES);
+
+    if (text_mode) {
+        if (active_phase == 0) {
+            ch->read_addr = (uintptr_t)vactive_line;
+            ch->transfer_count = count_of(vactive_line);
+            active_phase = 1;
+        } else {
+            ch->read_addr = (uintptr_t)text_line[v_active & 1];
+            ch->transfer_count = TEXT_LINE_WORDS;
+            active_phase = 0;
+            if (text_drawn_line != (int)v_active) text_late_lines++;
+            if (v_active == MODE_V_ACTIVE_LINES - 1) {
+                text_want_line = 0;
+                text_frames++;
+            } else {
+                text_want_line = (int)v_active + 1;
+            }
+            v_scanline = (v_scanline + 1) % MODE_V_TOTAL_LINES;
+        }
+        return;
+    }
+
     uint half_width = round_mask ? row_half_width[v_active] : DBL_W / 2;
     uint left_black = PILLARBOX + (DBL_W / 2 - half_width);
     uint right_black = left_black;
@@ -506,9 +596,11 @@ static void hstx_dvi_init(void) {
 // the badge), core1 fetching this loop from flash could be held up long enough to delay the video
 // interrupt, and the picture lost its place and stayed black until the next reset.
 static void __not_in_flash_func(core1_video_entry)(void) {
+    m33_hw->demcr |= M33_DEMCR_TRCENA_BITS;  // the cycle counter, to time the text drawing
+    m33_hw->dwt_ctrl |= M33_DWT_CTRL_CYCCNTENA_BITS;
     hstx_dvi_init();
     for (;;) {
-        tight_loop_contents();
+        text_draw_wanted();
     }
 }
 
@@ -751,6 +843,15 @@ static void cs_edge_irq_handler(uint gpio, uint32_t events) {
     }
 }
 
+// While text is shown: throw away the mirror frames, but count them, so that the picture is not
+// taken for a lost connection on the way back.
+static void spi0_discard_ring(void) {
+    uint32_t write_addr = dma_channel_hw_addr(spi_rx_dma_chan)->write_addr;
+    uint32_t write_pos = (uint32_t)(write_addr - (uintptr_t)spi_rx_ring) & (SPI_RING_SIZE - 1);
+    total_bytes_seen += (write_pos - spi_ring_read_pos) & (SPI_RING_SIZE - 1);
+    spi_ring_read_pos = write_pos;
+}
+
 // Drains whatever spi_rx_dma_chan has written into spi_rx_ring since the
 // last call, scans for "TDHD", then writes real pixels straight into
 // framebuf[recv_buf] as they arrive. Called directly from main()'s loop,
@@ -873,14 +974,38 @@ static void status_led_update(bool receiving, absolute_time_t *next_toggle, bool
 // HDMI Manager app from their saved setting) once the main loop is running.
 #define PIN_BOOST_EN 6
 
-// Text mode, step 2 of ../../combined-firmware-plan.md: commands are carried out on this screen,
-// but it is not shown yet.
-static uint8_t text_cells[TEXT_CELL_BYTES] __attribute__((aligned(4)));
-static spin_lock_t *text_lock;
-
-// Interrupts stay on while it is held: no interrupt handler takes this lock.
-void __not_in_flash_func(proto_lock)(void) { spin_lock_unsafe_blocking(text_lock); }
-void __not_in_flash_func(proto_unlock)(void) { spin_unlock_unsafe(text_lock); }
+// Follows the badge's choice of mirror or text. Returns true while text is on: then mirror frames
+// are thrown away and nothing else may write to the back buffer.
+static bool text_mode_update(void) {
+    static bool text_on = false;
+    const bool asked = eeprom_i2c_text_mode();
+    if (asked == text_on) {
+        if (text_on) text_style_step(16);  // after a change of colours: a little at a time
+        return text_on;
+    }
+    // Longer than two frames, so only reached if the video has stopped.
+    const absolute_time_t deadline = make_timeout_time_ms(50);
+    if (asked) {
+        while (back_buffer_ready && !time_reached(deadline)) tight_loop_contents();
+        back_buffer_ready = false;
+        text_init(framebuf[back_index()]);
+        __dmb();
+        text_wanted = true;
+    } else {
+        text_wanted = false;
+        while (text_mode && !time_reached(deadline)) tight_loop_contents();
+        __dmb();
+        while (text_drawing && !time_reached(deadline)) tight_loop_contents();
+        text_init(NULL);
+    }
+    // Forget any part-received mirror frame.
+    header_matched = false;
+    frame_start_pending = false;
+    frame_complete = false;
+    pixel_index = 0;
+    text_on = asked;
+    return text_on;
+}
 
 int main(void) {
     gpio_init(PIN_BOOST_EN);
@@ -978,11 +1103,13 @@ int main(void) {
 #endif
 
     for (;;) {
-        spi0_process_ring();
+        proto_poll();  // text commands from the badge
+        const bool text_on = text_mode_update();
+        if (text_on) spi0_discard_ring();
+        else spi0_process_ring();
 
         gpio_put(PIN_BOOST_EN, (eeprom_i2c_ctrl() & EEPROM_CTRL_BOOST_EN) != 0);
         round_mask_wanted = eeprom_i2c_round_mask();
-        proto_poll();  // text commands from the badge
 
         if (total_bytes_seen != last_total_bytes_seen) {
             last_total_bytes_seen = total_bytes_seen;
@@ -1036,7 +1163,7 @@ int main(void) {
 
         bool genuinely_idle =
             absolute_time_diff_us(last_byte_time, get_absolute_time()) >= IDLE_AFTER_MS * 1000;
-        if (genuinely_idle && ever_received_frame) {
+        if (genuinely_idle && ever_received_frame && !text_on) {
             fill_static_noise();
         }
 
@@ -1051,7 +1178,7 @@ int main(void) {
         }
 #endif
 
-        if (total_bytes_seen == 0 && time_reached(next_testcard_blink)) {
+        if (total_bytes_seen == 0 && !text_on && time_reached(next_testcard_blink)) {
             testcard_logo_on = !testcard_logo_on;
             next_testcard_blink = delayed_by_ms(next_testcard_blink, 700);
             int buf = back_index();

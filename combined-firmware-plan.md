@@ -1,6 +1,6 @@
 # Plan: mirror and text in one firmware
 
-Status: **agreed, steps 1 and 2 done** on branch `feature/combined-firmware` (24 December 2026).
+Status: **agreed, steps 1 to 3 done** on branch `feature/combined-firmware` (24 December 2026).
 
 One Pico firmware that starts as the screen mirror, as now, and switches to 80×30 text when a
 badge app asks. No flashing to change mode. It would be released as `pico2-v7`.
@@ -102,6 +102,15 @@ Each ends with something that works, and is not started until the one before pas
    writes with none wrong; 0 lost pictures in 42 quick restarts and 252 attaches.
 3. **Switch the video** on register `0x22`.
    *Pass:* see the tests below.
+   **Done** (Pico 2, 24 December 2026): 100 of 100 switches each way at random moments, then 200
+   rapid ones, with the right video rate after each. With mirror frames arriving: 0 late lines, worst
+   2568 of 4000 cycles. 0 torn in 238 colour flips and 246 scrolling frames, sampled from the
+   viewer's window. 116 of 116 commands; EEPROM the same as `pico2-v6` apart from `0x22`; 0 lost
+   pictures in 42 quick restarts; 16 of 16 reattaches.
+   Recorded with the grabber: 357 changes at 30 frames a second, no frame part one and part the other.
+   At 60 the grabber (not the firmware) splits detailed pictures: 44 with a full text screen, but 0 in
+   286 changes with a plain one, and 10 with detailed mirror pictures and no switching at all. **Record
+   at 30.** Mirror frames lost: 10 to 13%, the same before and after text.
 4. **`textmode.py`:** switch on opening, switch back on `close()`, support `with`, and use all 30
    rows (the test firmware keeps the last for its counters).
    *Pass:* the demo runs from the badge menu with the mirror attached, and returns to it, also
