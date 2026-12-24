@@ -1,6 +1,6 @@
-# Plan: mirror and text in one firmware
+# Mirror and text in one firmware
 
-Status: **agreed, step 1 in progress** on branch `feature/combined-firmware` (24 December 2026).
+Status: **done, released as `pico2-v7`** (24 December 2026).
 
 One Pico firmware that starts as the screen mirror, as now, and switches to 80×30 text when a
 badge app asks. No flashing to change mode. It would be released as `pico2-v7`.
@@ -93,16 +93,31 @@ Each ends with something that works, and is not started until the one before pas
    both firmwares, and add that folder to the release workflow's triggers. One copy means a fix
    cannot miss one of them, as happened with the SPI receiver.
    *Pass:* both build, the text tests on the computer pass, no change in behaviour.
+   **Done:** tests pass; both built files are the same as before, apart from the build date.
 2. **One I2C handler** in the mirror firmware, serving the EEPROM and the text registers. Text is
    stored but not shown yet.
    *Pass:* the EEPROM reads back byte for byte the same as `pico2-v6`; the relay app starts after 10
    of 10 badge restarts; boost and round mask work; 116 of 116 text commands, none dropped.
+   **Done** (Pico 2, 24 December 2026): all of that, and 300 text commands mixed with EEPROM reads and
+   writes with none wrong; 0 lost pictures in 42 quick restarts and 252 attaches.
 3. **Switch the video** on register `0x22`.
    *Pass:* see the tests below.
+   **Done** (Pico 2, 24 December 2026): 100 of 100 switches each way at random moments, then 200
+   rapid ones, with the right video rate after each. With mirror frames arriving: 0 late lines, worst
+   2568 of 4000 cycles. 0 torn in 238 colour flips and 246 scrolling frames, sampled from the
+   viewer's window. 116 of 116 commands; EEPROM the same as `pico2-v6` apart from `0x22`; 0 lost
+   pictures in 42 quick restarts; 16 of 16 reattaches.
+   Recorded with the grabber: 357 changes at 30 frames a second, no frame part one and part the other.
+   At 60 the grabber (not the firmware) splits detailed pictures: 44 with a full text screen, but 0 in
+   286 changes with a plain one, and 10 with detailed mirror pictures and no switching at all. **Record
+   at 30.** Mirror frames lost: 10 to 13%, the same before and after text.
 4. **`textmode.py`:** switch on opening, switch back on `close()`, support `with`, and use all 30
    rows (the test firmware keeps the last for its counters).
    *Pass:* the demo runs from the badge menu with the mirror attached, and returns to it, also
    after an error in the app.
+   **Done** with pretend button presses (24 December 2026): `badge/text_demo` opened, changed style,
+   made an error on purpose, opened again and closed, with the mirror attached throughout.
+   Brian then ran it from the menu with the real buttons: works.
 5. **Docs and release** `pico2-v7`, then flash the published file and test it.
 
 ## Tests for the finished firmware

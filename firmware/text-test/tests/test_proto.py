@@ -14,7 +14,7 @@ import time
 import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "..", "src")
+SRC = os.path.join(HERE, "..", "..", "common")
 lib_path = os.path.join(tempfile.mkdtemp(), "proto.so")
 subprocess.check_call(["cc", "-shared", "-fPIC", "-Wall", "-Wextra", "-I" + SRC,
                        os.path.join(SRC, "text_proto.c"), os.path.join(SRC, "text_render.c"), "-o", lib_path])
@@ -22,7 +22,9 @@ lib = ctypes.CDLL(lib_path)
 lib.proto_i2c_rx.argtypes = [ctypes.c_bool, ctypes.c_uint8]
 lib.proto_i2c_read.restype = ctypes.c_uint8
 cells = (ctypes.c_uint8 * 4800)()
-lib.text_init()
+table = (ctypes.c_uint32 * 16384)()
+lib.text_init.argtypes = [ctypes.c_void_p]
+lib.text_init(table)
 lib.proto_init(cells)
 
 
@@ -178,6 +180,40 @@ real_write = write
 results = [session("i2c"), session("spi")]
 assert results[0] == results[1]
 assert text(28).startswith("? end") and text(26).startswith("x" * 80) and "moved" in text(5)
+# the mirror firmware: it switches to text once the screen is ready, and always back
+assert textmode.TextMode(4).bottom == 28  # this library is the text-only firmware
+mode, log = [0], []
+read, writeto = I2C.readfrom_mem, I2C.writeto_mem
+I2C.readfrom_mem = lambda self, a, reg, n, addrsize: bytes(mode) if reg == 0x22 else read(self, a, reg, n, addrsize)
+
+
+def write_mode(self, a, reg, data, addrsize):
+    if reg == 0x22:
+        mode[0] = data[0]
+        log.append((data[0], bytes(cells) == b" \x07" * 2400))
+    else:
+        writeto(self, a, reg, data, addrsize)
+
+
+I2C.writeto_mem = write_mode
+with textmode.TextMode(4) as s:
+    assert mode == [1] and log == [(1, True)] and s.bottom == 29
+    s.print("on the last row")
+    assert text(29).startswith("on the last row")
+assert mode == [0]
+try:
+    with textmode.TextMode(4) as s:
+        raise KeyError("app error")
+except KeyError:
+    assert mode == [0]
+for wrong in (lambda: textmode.TextMode(4, bus="spi"), lambda: textmode.TextMode()):
+    try:
+        wrong()
+    except (ValueError, OSError):
+        assert mode == [0]
+    else:
+        raise AssertionError("should have been refused")
+I2C.readfrom_mem, I2C.writeto_mem = read, writeto
 try:
     textmode.TextMode(4, bus="uart")
 except ValueError:

@@ -48,9 +48,15 @@ set(CMAKE_CXX_STANDARD 17)
 
 pico_sdk_init()
 
+# Text mode, shared with ../text-test (see ../../combined-firmware-plan.md)
+set(COMMON ${CMAKE_CURRENT_LIST_DIR}/../common)
+include_directories(${COMMON})
+
 add_executable(pio_testcard
     src/main.c
     src/eeprom_i2c.c
+    ${COMMON}/text_render.c
+    ${COMMON}/text_proto.c
 )
 
 target_link_libraries(pio_testcard
@@ -62,6 +68,7 @@ target_link_libraries(pio_testcard
     hardware_pio
     hardware_vreg
     hardware_i2c
+    hardware_sync
 )
 
 pico_generate_pio_header(pio_testcard ${PICO_SDK_PATH}/src/rp2_common/pico_status_led/ws2812.pio)
@@ -83,6 +90,8 @@ pico_add_extra_outputs(pio_testcard)
 add_executable(pio_testcard_debug
     src/main.c
     src/eeprom_i2c.c
+    ${COMMON}/text_render.c
+    ${COMMON}/text_proto.c
 )
 target_link_libraries(pio_testcard_debug
     pico_stdlib
@@ -93,6 +102,7 @@ target_link_libraries(pio_testcard_debug
     hardware_pio
     hardware_vreg
     hardware_i2c
+    hardware_sync
 )
 target_compile_definitions(pio_testcard_debug PRIVATE DEBUG_SERIAL=1)
 if (HEXI_BOARD STREQUAL "pico2")

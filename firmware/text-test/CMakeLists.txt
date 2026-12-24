@@ -18,7 +18,9 @@ project(text_test C CXX ASM)
 set(CMAKE_C_STANDARD 11)
 pico_sdk_init()
 
-add_executable(text_test src/main.c src/text_render.c src/text_link.c src/text_proto.c)
+set(COMMON ${CMAKE_CURRENT_LIST_DIR}/../common)
+add_executable(text_test src/main.c ${COMMON}/text_render.c src/text_link.c ${COMMON}/text_proto.c)
+target_include_directories(text_test PRIVATE ${COMMON})
 pico_generate_pio_header(text_test ${CMAKE_CURRENT_LIST_DIR}/src/spi_slave_rx.pio)
 target_link_libraries(text_test pico_stdlib pico_multicore hardware_dma hardware_irq hardware_vreg
                       hardware_i2c hardware_pio hardware_clocks)

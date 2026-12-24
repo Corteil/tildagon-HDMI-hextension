@@ -58,7 +58,9 @@ schematic is drafted in `hardware/`, and board layout is in progress (see
 | `firmware/phase0-*/` | Individual bring-up experiments from early de-risking (HSTX/DVI basics, colour-channel fix, SPI speed sweep, EEPROM emulation, ctx rasterisation benchmark, microSD). Each has its own README. |
 | `hdmi-mirror-plan.md` | Implementation notes for switching to hazanjon's real `attach_mirror()` protocol (SPI mode, byte order, per-port pin overrides). Completed; kept for reference. |
 | `hdmi-text-mode-plan.md` | Plan for an 80×30 text mode. Steps 1 and 2 work on a Pico 2. |
-| `firmware/text-test/` | Text mode test: text over I2C or SPI, retro styles and fonts. Separate from the mirror firmware; works on a Pico 2. |
+| `combined-firmware-plan.md` | Design and test results for mirror and text mode in one firmware (`pico2-v7`). |
+| `firmware/common/` | Text mode code (drawing, commands, fonts) shared by the firmwares that use it. |
+| `firmware/text-test/` | Text-only test firmware (I2C or SPI), and the badge side of text mode: `badge/textmode.py` and the Text Demo app. |
 | `HISTORY.md` | The full design journal — rationale, bench measurements, BOM, costing, risk register, phase plan. Read this for *why*, not *what's true now*. |
 | `hardware/` | KiCad 10 project for the hexpansion PCB (schematic v0.1 done, layout in progress), `lib/jlc.*` (JLCPCB/LCSC symbols, footprints and 3D models), and `hexpansion_bom.xlsx`, the JLCPCB assembly BOM tracker. |
 | `tildagon-base/` | Tildagon KiCad symbol and footprint library (hexpansion edge connector etc.), used by `hardware/`. |
@@ -301,6 +303,26 @@ It changes on the next video frame, with the mirror attached or not. **The mask 
 after every reset.** tildagon-hdmi-manager has a switch for it (Info tile, "Round mask"), saved as
 `hdmi_round_mask` (default on); that app and the relay app both apply the saved setting after a
 reset. Firmware up to `pico2-v5` ignores it.
+
+### Text mode (added 24/12/26)
+
+From `pico2-v7` a badge app can fill the monitor with 80×30 characters in 16 colours, instead of the
+mirrored picture, and go back again. The mirror stays attached, and is what you get at boot and after
+every reset. Copy [`textmode.py`](firmware/text-test/badge/textmode.py) into the app's folder:
+
+```python
+from .textmode import TextMode
+
+with TextMode() as screen:            # the monitor changes to text
+    screen.print("Hello", 0x0A)       # and back to the mirror here, also after an error
+```
+
+- [`text_demo`](firmware/text-test/badge/text_demo) is a small app that shows how to use it from the menu.
+- It works over I2C, next to the emulated EEPROM: byte `0x22` chooses mirror (0) or text (1), and the
+  text commands are at `0x8010` ([protocol](firmware/text-test/README.md#i2c-protocol)).
+- **Never send text commands to `pico2-v6` or older:** they overwrite the ID data until the next reset.
+  `textmode.py` checks first.
+- Design and test results: [`combined-firmware-plan.md`](combined-firmware-plan.md).
 
 ### Manual method (fallback)
 

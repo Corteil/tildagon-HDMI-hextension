@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Make src/font8x16.h from two fonts, characters 32-126:
+"""Make ../common/font8x16.h from two fonts, characters 32-126:
 
   Spleen 8x16 (BSD 2-clause, see LICENSE-Spleen)   github.com/fcambus/spleen
   Unscii 8x8 (public domain), each row doubled     github.com/viznut/unscii
 
-    tools/make_font.py spleen-8x16.bdf unscii-8.hex > src/font8x16.h
+    tools/make_font.py spleen-8x16.bdf unscii-8.hex > ../common/font8x16.h
 """
 import sys
 

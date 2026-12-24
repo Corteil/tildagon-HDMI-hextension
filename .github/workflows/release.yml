@@ -9,6 +9,7 @@ on:
     branches: ['**']
     paths:
       - 'firmware/pio-testcard/**'
+      - 'firmware/common/**'
       - 'firmware/testcard/boards/**'
       - '.github/workflows/release.yml'
   workflow_dispatch:
