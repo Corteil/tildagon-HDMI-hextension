@@ -17,7 +17,9 @@ What a new session needs to pick this up. The [README](README.md) has the detail
 
 ## Next, in order
 
-1. Later: 40-column text mode, PCB.
+1. Mirror and text in one firmware: [plan](combined-firmware-plan.md), agreed; on branch
+   `feature/combined-firmware`.
+   Later: 40-column text mode, PCB.
 2. `firmware/mirror_debug` (a debugging tool, Metro only) has the reattach and black picture fixes since
    24 December 2026, but they have only been built there, not run: try them when a Metro is connected.
 

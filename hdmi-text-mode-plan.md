@@ -2,7 +2,8 @@
 
 Status: **steps 1 and 2 work on a Pico 2** (23 December 2026,
 [results](firmware/text-test/TESTING.md#results)). Both SPI (below) and I2C commands (see
-[firmware/text-test](firmware/text-test)) work; which to use is still to be decided.
+[firmware/text-test](firmware/text-test)) work; I2C is the default.
+Next: [mirror and text in one firmware](combined-firmware-plan.md).
 The first user would be TildaText, a planned text editor for the badge.
 
 ## What it does
