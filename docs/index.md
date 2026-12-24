@@ -136,8 +136,8 @@ keys. The keys are the badge's lettered buttons; OK is `C` and Cancel is `F`:
 
 The boost setting (`hdmi_boost`, on by default) is saved on the badge and shared
 with `tildagon-hdmi-manager` (Info tile, "5V boost"). The same tile has a "Round mask"
-switch (from `pico2-v6`): on shows the badge's picture as a circle, off shows the whole square. Both apps send it to the
-Pico just before attaching, so a setting of off stays off across resets.
+switch (from `pico2-v6`): on shows the badge's picture as a circle, off shows the whole square. Both
+apps send both settings to the Pico just before attaching, so they last across resets.
 
 If `LS_A` isn't wired to `RUN`, or the automatic reset misses, use the
 **manual method**:
