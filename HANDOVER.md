@@ -6,11 +6,11 @@ What a new session needs to pick this up. The [README](README.md) has the detail
 
 | Part | State |
 |---|---|
-| Screen mirror (`firmware/pio-testcard`) | Works on hardware (Metro RP2350, Pico 2 + DVI Sock). Latest release: `pico2-v5` |
+| Screen mirror (`firmware/pio-testcard`) | Works on hardware (Metro RP2350, Pico 2 + DVI Sock). Latest release: `pico2-v6` |
 | 10 s wait before the disconnected screen | Works on the Pico 2 (23 December 2026: 9.8 to 10.8 s, timed from an HDMI capture). Released in `pico2-v4` |
 | Reattaching without a Pico reset | Fixed in `pico2-v5`. Pico 2, 23 December 2026: 16 of 16 reattaches worked; `pico2-v4` managed 2 of 16 (every 8th). Frame loss unchanged (14%, v4 17%) |
-| Round mask switch | Works on the Pico 2 (24 December 2026): byte `0x21` of the emulated EEPROM, set from tildagon-hdmi-manager and applied by the relay app after a restart. On `main`, **not released** (`pico2-v5` does not have it) |
-| Black picture after a reset | Fixed on `main`, **not released**. The video core's idle loop ran from flash and could be held up on the first frame. Quick restarts with attaches: `pico2-v5` lost the picture in 15 of 50, the fix in 0 of 63 |
+| Round mask switch | Works on the Pico 2 (24 December 2026): byte `0x21` of the emulated EEPROM, set from tildagon-hdmi-manager and applied by the relay app after a restart. Released in `pico2-v6` |
+| Black picture after a reset | Fixed in `pico2-v6`. The video core's idle loop ran from flash and could be held up on the first frame. Quick restarts with attaches: `pico2-v5` lost the picture in 15 of 50, the fix in 0 of 63 |
 | Release workflow (`.github/workflows/release.yml`) | Works: `pico2-v4` was its first publish, checksum checked |
 | 80×30 text mode, `textmode.py` | Works on a Pico 2, no tearing. I2C is the default, SPI optional ([results](firmware/text-test/TESTING.md#results)). A separate firmware: it does not mirror |
 | PCB | Layout is a work in progress; see `hardware/TODO.md` (HDMI tracks to reroute) and `hardware/DESIGN_REVIEW.md` |

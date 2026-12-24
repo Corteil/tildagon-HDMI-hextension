@@ -95,8 +95,8 @@ involved, the 5 V pad stays unpowered.
    the copy finishes.
 4. Unplug the USB cable.
 
-The current release (`pico2-v5`) was built from commit `e225796` and has the
-checksum `a0b89267786bde4b14ca4440e31ee0804b7d87004162c3d346eeb61d29d5fb1d`.
+The current release (`pico2-v6`) was built from commit `f4d3232` and has the
+checksum `052cee451b38148436e991133d9f025b1ad294bfa95e56ba80e864cba4c9d027`.
 
 ## 4. First run
 
@@ -135,7 +135,8 @@ keys. The keys are the badge's lettered buttons; OK is `C` and Cancel is `F`:
 | `F` | Back |
 
 The boost setting (`hdmi_boost`, on by default) is saved on the badge and shared
-with `tildagon-hdmi-manager` (Info tile, "5V boost"). Both apps send it to the
+with `tildagon-hdmi-manager` (Info tile, "5V boost"). The same tile has a "Round mask"
+switch (from `pico2-v6`): on shows the badge's picture as a circle, off shows the whole square. Both apps send it to the
 Pico just before attaching, so a setting of off stays off across resets.
 
 If `LS_A` isn't wired to `RUN`, or the automatic reset misses, use the
@@ -152,6 +153,7 @@ out step 2: detaching and attaching is enough to get the picture back.
 
 | Symptom | Likely cause |
 |---|---|
+| Picture goes black just after a reset or attach | A fault in firmware up to `pico2-v5`: update to `pico2-v6`. Until then, attach again from the relay app (`D`), which resets the Pico. |
 | Monitor shows nothing at all | Some monitors only show a picture if the Sock's 5 V pad gets 5 V. The official Raspberry Pi monitor and a video capture dongle didn't need it. Because the Pico 2 runs from the badge's 3V3, there is no USB 5 V to use, so add a boost converter as described in [5 V boost](#5-v-boost-optional). If it is fitted but the monitor stays blank, check that the boost is switched on: press `B` on the relay screen, or use the Info tile in `tildagon-hdmi-manager`. It is off after every reset until the badge turns it on. |
 | Test card shows, LED stays at 1 Hz after attaching | The badge frames aren't arriving. Check the SPI wires, above all `HS_F` to GP0, and that the mirror was attached with the **HDMI** driver. A broken data wire looks exactly like this: clock and chip select work but no frames decode. |
 | Picture drops out, then returns, when you plug the badge in | Normal. The Pico 2 resets itself twice, about 2 s apart, when the port is inserted, then recovers. |

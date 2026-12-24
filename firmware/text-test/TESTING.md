@@ -13,7 +13,7 @@ For Brian, or a Claude Code session on the Pi. First run on 23 December 2026: se
 
 ## Setup
 
-- Branch `feature/text-mode-test`.
+- On `main`.
 - Packages: `gcc-arm-none-eabi libnewlib-arm-none-eabi cmake openocd ffmpeg python3-numpy
   v4l-utils`, and `mpremote` (pip).
 - Pico SDK 2.x with `PICO_SDK_PATH` set. If openocd has no `target/rp2350.cfg`, use
