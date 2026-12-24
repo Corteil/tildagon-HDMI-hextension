@@ -18,7 +18,8 @@ What a new session needs to pick this up. The [README](README.md) has the detail
 ## Next, in order
 
 1. Later: 40-column text mode, PCB.
-2. `firmware/mirror_debug` (a debugging tool) still has the old SPI receiver, without the reattach fix.
+2. `firmware/mirror_debug` (a debugging tool, Metro only) has the reattach and black picture fixes since
+   24 December 2026, but they have only been built there, not run: try them when a Metro is connected.
 
 ## Take care
 

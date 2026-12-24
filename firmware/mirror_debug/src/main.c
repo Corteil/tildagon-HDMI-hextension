@@ -315,7 +315,9 @@ static void hstx_dvi_init(void) {
     dma_channel_start(DMACH_PING);
 }
 
-static void core1_video_entry(void) {
+// In RAM, not flash, as in ../pio-testcard: fetching this loop from flash could be held up by
+// core0 long enough to delay the video interrupt, and the picture went black until a reset.
+static void __not_in_flash_func(core1_video_entry)(void) {
     hstx_dvi_init();
     for (;;) {
         tight_loop_contents();
@@ -347,6 +349,7 @@ static void core1_video_entry(void) {
 static uint8_t spi_rx_ring[SPI_RING_SIZE] __attribute__((aligned(SPI_RING_SIZE)));
 static uint32_t spi_ring_read_pos = 0;
 static uint spi_rx_dma_chan;
+static uint spi_rx_offset;  // where the PIO program is loaded
 
 // "TDHD" as hazanjon's driver sends it (MSB-first per byte, T then D then
 // H then D) packs into this 32-bit rolling window once all 4 bytes have
@@ -380,7 +383,7 @@ static void pio_spi_slave_init(void) {
     gpio_disable_pulls(PIN_SCK);
     gpio_disable_pulls(PIN_MISO);
 
-    uint offset = pio_add_program(SPI_SLAVE_PIO, &spi_slave_rx_program);
+    const uint offset = spi_rx_offset = pio_add_program(SPI_SLAVE_PIO, &spi_slave_rx_program);
     pio_sm_config c = pio_get_default_sm_config();
     sm_config_set_wrap(&c, offset + spi_slave_rx_wrap_target, offset + spi_slave_rx_wrap);
     // IN_BASE = PIN_MOSI: since PIN_MOSI/PIN_CS/PIN_SCK are contiguous
@@ -479,17 +482,23 @@ static void cs_edge_irq_handler(uint gpio, uint32_t events) {
     else if (gpio == PIN_MISO) pin_toggle_count[3]++;
 
     if (gpio != PIN_CS) return;
+    // Same fix as ../pio-testcard. After a frame's last bit the state machine is already waiting
+    // for the next clock, and that wait does not look at CS. A stray clock pulse while the badge
+    // closes or opens its SPI (detaching and attaching the mirror) was taken as a bit, and every
+    // later byte was out of step until this chip was reset. Start it afresh instead.
+    if ((events & GPIO_IRQ_EDGE_RISE) && gpio_get(PIN_CS)) {
+        pio_sm_restart(SPI_SLAVE_PIO, SPI_SLAVE_SM);
+        pio_sm_exec(SPI_SLAVE_PIO, SPI_SLAVE_SM, pio_encode_jmp(spi_rx_offset));  // to "idle"
+    }
     if (events & GPIO_IRQ_EDGE_FALL) {
         frame_start_count++;
         bytes_since_cs_low = 0;
         marker_window = 0;
         header_matched_at_offset = 0xFFFFFFFFu;
-        // No PL022-style software SSE re-arm needed any more: the PIO
-        // program's own "wait 0 pin 1" (CS low) / "jmp pin idle" (CS high)
-        // logic re-synchronizes bit-level framing entirely in hardware,
-        // every single burst, with no CPU/IRQ involvement -- see
-        // spi_slave_rx.pio's own comment for why this avoids the PL022's
-        // demonstrated failure mode.
+        // No PL022-style software SSE re-arm needed any more: the restart
+        // on CS rising above leaves the PIO program waiting for CS low, so
+        // each burst starts in step -- see spi_slave_rx.pio's own comment
+        // for why this avoids the PL022's demonstrated failure mode.
     }
     if (events & GPIO_IRQ_EDGE_RISE) {
         frame_end_count++;
