@@ -1,6 +1,6 @@
 # Plan: mirror and text in one firmware
 
-Status: **agreed, steps 1 to 3 done** on branch `feature/combined-firmware` (24 December 2026).
+Status: **agreed, steps 1 to 4 done, step 5 under way** on branch `feature/combined-firmware` (24 December 2026).
 
 One Pico firmware that starts as the screen mirror, as now, and switches to 80×30 text when a
 badge app asks. No flashing to change mode. It would be released as `pico2-v7`.
@@ -115,6 +115,9 @@ Each ends with something that works, and is not started until the one before pas
    rows (the test firmware keeps the last for its counters).
    *Pass:* the demo runs from the badge menu with the mirror attached, and returns to it, also
    after an error in the app.
+   **Done** with pretend button presses (24 December 2026): `badge/text_demo` opened, changed style,
+   made an error on purpose, opened again and closed, with the mirror attached throughout.
+   Brian then ran it from the menu with the real buttons: works.
 5. **Docs and release** `pico2-v7`, then flash the published file and test it.
 
 ## Tests for the finished firmware

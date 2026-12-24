@@ -51,10 +51,22 @@ count back over I2C.
 
 ## textmode.py
 
-[`badge/textmode.py`](badge/textmode.py) wraps both buses in one set of calls.
-`TextMode(port)` uses I2C, the default: a line takes about 6 ms and the SPI pins stay free.
-`bus="spi"` sends whole screens in about 4 ms, for when everything changes at once. Call
-`show()` after your changes (only SPI needs it). `badge/textmode_demo.py` tries both.
+[`badge/textmode.py`](badge/textmode.py) is what a badge app uses. With the combined firmware in
+[pio-testcard](../pio-testcard) it changes the monitor from the mirror to text, and back again when
+it is closed, also after an error:
+
+```python
+with TextMode() as screen:
+    screen.print("Hello")
+```
+
+`TextMode()` finds the hexpansion's port itself; `TextMode(4)` names it. [`badge/text_demo`](badge/text_demo)
+is a small app that shows how to use it from the menu: copy that folder and `textmode.py` to
+`/apps/text_demo/` on the badge.
+
+It uses I2C, where a line takes about 6 ms and the SPI pins stay free. With this text-only firmware
+there is also `bus="spi"`, which sends whole screens in about 4 ms: call `show()` after your changes.
+`badge/textmode_demo.py` tries both.
 
 ## I2C protocol
 
