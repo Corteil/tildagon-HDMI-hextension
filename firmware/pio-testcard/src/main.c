@@ -499,7 +499,10 @@ static void hstx_dvi_init(void) {
     dma_channel_start(DMACH_PING);
 }
 
-static void core1_video_entry(void) {
+// In RAM, not flash: when core0 runs code that isn't in the flash cache yet (the first frame from
+// the badge), core1 fetching this loop from flash could be held up long enough to delay the video
+// interrupt, and the picture lost its place and stayed black until the next reset.
+static void __not_in_flash_func(core1_video_entry)(void) {
     hstx_dvi_init();
     for (;;) {
         tight_loop_contents();
