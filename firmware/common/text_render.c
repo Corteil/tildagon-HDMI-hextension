@@ -28,7 +28,8 @@ uint16_t text_palette[16];
 typedef struct {
     uint32_t left, right;  // two pixels each; the left pixel is the low half word
 } quad_t;
-static quad_t quads[256][16], dim_quads[256][16];
+static quad_t (*quads)[16], (*dim_quads)[16];  // 256 entries each, in memory lent to text_init()
+_Static_assert(2 * 256 * 16 * sizeof(quad_t) == TEXT_TABLE_BYTES, "TEXT_TABLE_BYTES is wrong");
 
 static volatile int font_in_use = FONT_MONO;
 static volatile bool scanlines_on = false;
@@ -58,6 +59,7 @@ static inline uint32_t dimmed(uint32_t two_pixels) {  // five eighths of the bri
 }
 
 void text_style_step(int entries) {
+    if (!quads) return;
     for (; entries > 0 && rebuild_at < 256; entries--, rebuild_at++) {
         const uint32_t fg = text_palette[rebuild_at & 15], bg = text_palette[rebuild_at >> 4];
         for (int bits = 0; bits < 16; bits++) {
@@ -81,7 +83,9 @@ void text_set_style(int colours, bool scanlines, int font) {
     }
 }
 
-void text_init(void) {
+void text_init(void *table) {
+    quads = table;
+    dim_quads = table ? quads + 256 : 0;
     set_palette(colours_in_use);
     rebuild_at = 0;
     text_style_step(256);
@@ -98,7 +102,7 @@ void IN_RAM(text_render_line)(uint32_t out[TEXT_LINE_WORDS], const uint8_t *cell
     const uint8_t *cell = cells + row * TEXT_COLS * 2;
     quad_t *p = (quad_t *)out;
     // chosen once per line, so the work per cell does not depend on the style
-    const quad_t (*table)[16] = (scanlines_on && (y & 1)) ? dim_quads : quads;
+    const quad_t (*table)[16] = (const quad_t (*)[16])((scanlines_on && (y & 1)) ? dim_quads : quads);
     const uint8_t (*font)[16] = font8x16[font_in_use];
 
     for (int col = 0; col < TEXT_COLS; col++, cell += 2, p += 2) {

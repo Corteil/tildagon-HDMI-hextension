@@ -12,6 +12,7 @@
 // empty region.
 
 #include "eeprom_i2c.h"
+#include "text_proto.h"
 #include "fs_image.h"
 
 #include <string.h>
@@ -53,6 +54,8 @@ static uint8_t eeprom[HEX_EEPROM_SIZE];
 static volatile uint16_t addr = 0;
 static volatile uint8_t addr_hi = 0;
 static volatile enum { S_ADDR_HI, S_ADDR_LO, S_DATA } rx_state = S_ADDR_HI;
+
+static volatile bool text_selected = false;  // the address last sent was a text register
 
 static volatile uint32_t read_count = 0;
 static volatile uint32_t write_count = 0;
@@ -127,45 +130,63 @@ static void load_filesystem_image(void) {
     memcpy(&eeprom[HEX_FS_OFFSET], fs_image, FS_IMAGE_SIZE);
 }
 
+// One handler for two jobs, told apart by the register address: the emulated EEPROM, and from
+// TEXT_REGISTERS up the text mode registers (../../common/text_proto.h). text_proto.c sees every
+// byte received and keeps its own copy of the address; it ignores what is not a text command.
+#define TEXT_REGISTERS 0x8000
+
+static void __not_in_flash_func(eeprom_rx)(bool first, uint8_t b) {
+    if (first) rx_state = S_ADDR_HI;
+    if (rx_state == S_ADDR_HI) {
+        addr_hi = b;
+        rx_state = S_ADDR_LO;
+    } else if (rx_state == S_ADDR_LO) {
+        addr = ((uint16_t)addr_hi << 8) | b;
+        text_selected = addr >= TEXT_REGISTERS;
+        if (addr >= HEX_EEPROM_SIZE) addr = 0;
+        rx_state = S_DATA;
+    } else if (!text_selected) {
+        eeprom[addr++] = b;
+        if (addr >= HEX_EEPROM_SIZE) addr = 0;
+        write_count++;
+    }
+}
+
 static void __not_in_flash_func(i2c_slave_isr)(void) {
     i2c_hw_t *hw = I2C_HW->hw;
     uint32_t stat = hw->intr_stat;
 
-    if (stat & I2C_IC_INTR_STAT_R_RX_FULL_BITS) {
-        uint8_t b = (uint8_t)hw->data_cmd;
-        if (rx_state == S_ADDR_HI) {
-            addr_hi = b;
-            rx_state = S_ADDR_LO;
-        } else if (rx_state == S_ADDR_LO) {
-            addr = ((uint16_t)addr_hi << 8) | b;
-            if (addr >= HEX_EEPROM_SIZE) addr = 0;
-            rx_state = S_DATA;
-        } else {
-            if (addr < HEX_EEPROM_SIZE) {
-                eeprom[addr++] = b;
-                if (addr >= HEX_EEPROM_SIZE) addr = 0;
-                write_count++;
-            }
-        }
-    }
-
-    if (stat & I2C_IC_INTR_STAT_R_RD_REQ_BITS) {
-        hw->clr_rd_req;
-        if (addr == 0) header_read = true;
-        hw->data_cmd = eeprom[addr];
-        addr = (addr + 1) % HEX_EEPROM_SIZE;
-        read_count++;
-    }
-
-    if (stat & I2C_IC_INTR_STAT_R_STOP_DET_BITS) {
-        hw->clr_stop_det;
-        rx_state = S_ADDR_HI;
+    // Everything received comes before a STOP or a read request seen in the same interrupt.
+    while (hw->status & I2C_IC_STATUS_RFNE_BITS) {
+        const uint32_t d = hw->data_cmd;
+        const bool first = d & I2C_IC_DATA_CMD_FIRST_DATA_BYTE_BITS;
+        eeprom_rx(first, (uint8_t)d);
+        proto_i2c_rx(first, (uint8_t)d);
     }
 
     if (stat & I2C_IC_INTR_STAT_R_RESTART_DET_BITS) {
         hw->clr_restart_det;
-        rx_state = S_ADDR_HI;
+        proto_i2c_stop();
     }
+
+    if (stat & I2C_IC_INTR_STAT_R_STOP_DET_BITS) {
+        hw->clr_stop_det;
+        proto_i2c_stop();
+    }
+
+    if (stat & I2C_IC_INTR_STAT_R_RD_REQ_BITS) {
+        hw->clr_rd_req;
+        if (text_selected) {
+            hw->data_cmd = proto_i2c_read();
+        } else {
+            if (addr == 0) header_read = true;
+            hw->data_cmd = eeprom[addr];
+            addr = (addr + 1) % HEX_EEPROM_SIZE;
+            read_count++;
+        }
+    }
+
+    if (stat & I2C_IC_INTR_STAT_R_TX_ABRT_BITS) hw->clr_tx_abrt;
 }
 
 static void start_i2c_slave(void) {
@@ -184,14 +205,17 @@ static void start_i2c_slave(void) {
     I2C_HW->hw->enable = 0;
     I2C_HW->hw->con = I2C_IC_CON_SPEED_VALUE_FAST << I2C_IC_CON_SPEED_LSB
                      | I2C_IC_CON_IC_RESTART_EN_BITS
-                     | I2C_IC_CON_TX_EMPTY_CTRL_BITS;
+                     | I2C_IC_CON_TX_EMPTY_CTRL_BITS
+                     | I2C_IC_CON_RX_FIFO_FULL_HLD_CTRL_BITS;  // stretch the clock, lose nothing
+    I2C_HW->hw->rx_tl = 0;
     I2C_HW->hw->sar = HEX_I2C_ADDR;
     I2C_HW->hw->enable = 1;
 
     I2C_HW->hw->intr_mask = I2C_IC_INTR_MASK_M_RX_FULL_BITS
                            | I2C_IC_INTR_MASK_M_RD_REQ_BITS
                            | I2C_IC_INTR_MASK_M_STOP_DET_BITS
-                           | I2C_IC_INTR_MASK_M_RESTART_DET_BITS;
+                           | I2C_IC_INTR_MASK_M_RESTART_DET_BITS
+                           | I2C_IC_INTR_MASK_M_TX_ABRT_BITS;
 
     irq_set_exclusive_handler(I2C0_IRQ, i2c_slave_isr);
     irq_set_enabled(I2C0_IRQ, true);

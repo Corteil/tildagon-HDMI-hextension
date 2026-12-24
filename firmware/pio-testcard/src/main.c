@@ -39,6 +39,7 @@
 #include "hardware/structs/bus_ctrl.h"
 #include "hardware/structs/hstx_ctrl.h"
 #include "hardware/structs/hstx_fifo.h"
+#include "hardware/sync.h"
 #include "hardware/vreg.h"
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
@@ -48,6 +49,8 @@
 
 #include "eeprom_i2c.h"
 #include "spi_slave_rx.pio.h"
+#include "text_proto.h"
+#include "text_render.h"
 #include "ws2812.pio.h"
 
 // ----------------------------------------------------------------------------
@@ -870,6 +873,15 @@ static void status_led_update(bool receiving, absolute_time_t *next_toggle, bool
 // HDMI Manager app from their saved setting) once the main loop is running.
 #define PIN_BOOST_EN 6
 
+// Text mode, step 2 of ../../combined-firmware-plan.md: commands are carried out on this screen,
+// but it is not shown yet.
+static uint8_t text_cells[TEXT_CELL_BYTES] __attribute__((aligned(4)));
+static spin_lock_t *text_lock;
+
+// Interrupts stay on while it is held: no interrupt handler takes this lock.
+void __not_in_flash_func(proto_lock)(void) { spin_lock_unsafe_blocking(text_lock); }
+void __not_in_flash_func(proto_unlock)(void) { spin_unlock_unsafe(text_lock); }
+
 int main(void) {
     gpio_init(PIN_BOOST_EN);
     gpio_set_dir(PIN_BOOST_EN, GPIO_OUT);
@@ -882,6 +894,14 @@ int main(void) {
 
     vreg_set_voltage(VREG_VOLTAGE_1_20);
     sleep_ms(10);
+
+    text_lock = spin_lock_init(spin_lock_claim_unused(true));
+    for (int i = 0; i < TEXT_CELL_BYTES; i += 2) {
+        text_cells[i] = ' ';
+        text_cells[i + 1] = 0x07;
+    }
+    text_init(NULL);  // no colour table yet
+    proto_init(text_cells);
 
     build_row_table();
     fill_mask_buf();
@@ -962,6 +982,7 @@ int main(void) {
 
         gpio_put(PIN_BOOST_EN, (eeprom_i2c_ctrl() & EEPROM_CTRL_BOOST_EN) != 0);
         round_mask_wanted = eeprom_i2c_round_mask();
+        proto_poll();  // text commands from the badge
 
         if (total_bytes_seen != last_total_bytes_seen) {
             last_total_bytes_seen = total_bytes_seen;

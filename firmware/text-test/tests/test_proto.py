@@ -22,7 +22,9 @@ lib = ctypes.CDLL(lib_path)
 lib.proto_i2c_rx.argtypes = [ctypes.c_bool, ctypes.c_uint8]
 lib.proto_i2c_read.restype = ctypes.c_uint8
 cells = (ctypes.c_uint8 * 4800)()
-lib.text_init()
+table = (ctypes.c_uint32 * 16384)()
+lib.text_init.argtypes = [ctypes.c_void_p]
+lib.text_init(table)
 lib.proto_init(cells)
 
 

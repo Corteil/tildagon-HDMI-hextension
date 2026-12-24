@@ -19,8 +19,11 @@ enum { FONT_MONO, FONT_RETRO };
 void text_set_style(int colours, bool scanlines, int font);
 void text_style_step(int entries);  // rebuild up to this many of the 256 colour entries
 
-// Build the colour table. Call once before drawing, and again if the palette changes.
-void text_init(void);
+// The colour table is large, so the caller lends the memory for it (4-byte aligned).
+#define TEXT_TABLE_BYTES 65536
+// Build the colour table there. Call before drawing. NULL gives the memory back: nothing may
+// be drawn until the next text_init() with memory, but text_set_style() still works.
+void text_init(void *table);
 
 // Draw scanline y (0-479). Colour: high nibble background, low nibble foreground.
 // The cursor underlines its cell; pass cursor_col = -1 to hide it.

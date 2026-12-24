@@ -89,6 +89,7 @@ static uint8_t cells[TEXT_CELL_BYTES] __attribute__((aligned(4)));  // what the 
 static uint8_t shown[TEXT_CELL_BYTES] __attribute__((aligned(4)));  // this frame's copy, drawn from
 static int shown_cursor_col = -1, shown_cursor_row = 0;
 static spin_lock_t *cells_lock;
+static uint32_t colour_table[TEXT_TABLE_BYTES / 4];
 static uint32_t line_buf[2][TEXT_LINE_WORDS];  // line y is drawn into line_buf[y & 1]
 
 static bool dma_pong = false;
@@ -256,7 +257,7 @@ int main(void) {
     sleep_ms(10);
 
     cells_lock = spin_lock_init(spin_lock_claim_unused(true));
-    text_init();
+    text_init(colour_table);
     fill_test_screen(cells);
     proto_init(cells);
     proto_cursor_col = 24;
