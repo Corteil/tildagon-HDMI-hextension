@@ -813,8 +813,10 @@ class Ctx:
 def find_port():
     """The port the HDMI hexpansion is in, or None."""
     try:
-        from system.hexpansion.util import get_app_by_vid_pid
-        return get_app_by_vid_pid(_VID, _PID).config.port
+        # (what is plugged in, not its app: that may have stopped on firmware without the mirror)
+        from system.hexpansion.util import get_slots_by_vid_pid
+        ports = get_slots_by_vid_pid(_VID, _PID)
+        return ports[0] if ports else None
     except (ImportError, AttributeError):
         return None
 
