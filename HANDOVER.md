@@ -13,6 +13,7 @@ What a new session needs to pick this up. The [README](README.md) has the detail
 | Black picture after a reset | Fixed in `pico2-v6`. The video core's idle loop ran from flash and could be held up on the first frame. Quick restarts with attaches: `pico2-v5` lost the picture in 15 of 50, the fix in 0 of 63 |
 | Release workflow (`.github/workflows/release.yml`) | Works: `pico2-v4` was its first publish, checksum checked |
 | 80×30 text mode, `textmode.py` | In the mirror firmware from `pico2-v7`: apps switch to text and back over I2C ([results](combined-firmware-plan.md)). `firmware/text-test` is now only for tests |
+| Monitor mode, `monitor.py` | Apps draw on the whole 640 x 480 monitor over the mirror's SPI wires. Works on the Pico 2 (25 December 2026: 1,000 pictures at 40 a second, none refused; 30 restarts, all with a picture). In `main`, to be released as `pico2-v8` |
 | PCB | Layout is a work in progress; see `hardware/TODO.md` (HDMI tracks to reroute) and `hardware/DESIGN_REVIEW.md` |
 
 ## Next, in order
