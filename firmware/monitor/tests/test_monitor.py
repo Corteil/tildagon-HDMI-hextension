@@ -113,6 +113,27 @@ for i in range(60):
     c.stroke()
 m.show()
 assert screen.shown == before[0] + 1 and len(screen.lists) > before[1] + 1
+# a part that never changes, and colours that run out and start again
+def part():
+    c.rgb(0, 0.5, 1).rectangle(600, 440, 20, 20).fill()
+for k in range(200):
+    c.rgb(1, 0, 0).rectangle(0, 0, 9, 9).fill()
+    c.still("part", part)
+    c.rgb(0, 1, 0).rectangle(20, 0, 9, 9).fill()
+    if 50 < k < 100:
+        c.rgb(k / 100, k / 100, 0).rectangle(40, 0, 9, 9).fill()
+    m.show()
+    assert screen.pixel(5, 5) == (255, 0, 0) and screen.pixel(25, 5) == (0, 255, 0), k
+    q = screen.pixel(610, 450)
+    assert q[0] < 9 and 110 < q[1] < 145 and q[2] == 255, (k, q)
+# one very long line, in runs: nothing from the corner
+c.rgb(1, 1, 1).begin_path()
+c.move_to(300, 200)
+for i in range(3000):
+    c.line_to(300 + i % 50, 200 + i % 37)
+c.stroke()
+m.show()
+assert screen.pixel(300, 200)[0] == 255 and not any(screen.pixel(x, y)[0] for x in range(290) for y in range(0, 190, 3))
 # the framebuffer: whole, part, odd sizes
 pal = [(i / 15, i / 15, 0) for i in range(16)]
 m.palette(pal)
@@ -122,11 +143,11 @@ m.show()
 for _ in range(300):
     x, y = random.randrange(640), random.randrange(480)
     v = (x // 2 // 20 + y // 30) % 16
-    assert screen.pixel(x, y)[0] // 8 == int(v / 15 * 255) // 8, (x, y)
+    assert screen.pixel(x, y)[0] == int(v / 15 * 31 + 0.5) * 255 // 31, (x, y)
 m.keep()
 m.blit(b"\xff\xf0" * 3, 101, 51, 3, 3)
 m.show()
-assert screen.pixel(103, 53)[0] == 255 and screen.pixel(300, 300)[0] // 8 == int(((150 // 20 + 10) % 16) / 15 * 255) // 8
+assert screen.pixel(103, 53)[0] == 255 and screen.pixel(300, 300)[0] == int(((150 // 20 + 10) % 16) / 15 * 31 + 0.5) * 255 // 31
 m.palette(None)
 assert monitor._sum(bytes(range(256)) * 9, 3, 2000) == monitor._sum_py(bytes(range(256)) * 9, 3, 2000)
 if len(sys.argv) > 1:

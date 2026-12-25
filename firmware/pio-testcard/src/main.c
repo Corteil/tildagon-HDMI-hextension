@@ -386,7 +386,10 @@ static uint32_t text_line[2][TEXT_LINE_WORDS];  // line y is drawn into text_lin
 static spin_lock_t *text_lock;
 
 static volatile bool text_wanted = false;   // set by core0 once the colour table is ready
-static volatile bool text_mode = false;     // what is on the screen, changed only between frames
+// core1 makes the lines (text or draw mode), changed only between frames. One flag for both: with
+// the mirror's round picture the video interrupt has about 200 cycles to spare at the top of the
+// screen, and one more test there lost the picture at 5 of 14 starts.
+static volatile bool text_mode = false;
 static volatile bool text_drawing = false;  // core1 may be using the colour table
 static volatile int text_want_line = 0, text_drawn_line = -1;
 static volatile uint32_t text_frames = 0;
@@ -436,7 +439,7 @@ static int draw_split[2];
 static volatile int draw_front = -1;      // the picture shown, -1: black. Only core1 changes it to 0 or 1
 static volatile int draw_next = -1;       // a finished picture, taken at the next line 0
 static volatile bool draw_wanted = false; // as text_wanted
-static volatile bool draw_mode = false;
+static volatile bool draw_mode = false;  // and it is draw mode
 static volatile uint32_t draw_late_lines = 0, draw_worst_cycles = 0, draw_shown = 0;
 
 static void __not_in_flash_func(draw_render_line)(uint32_t *out, int y) {
@@ -504,12 +507,13 @@ void __scratch_x("") dma_irq_handler(void) {
 
     if (v_scanline == 0) {
         round_mask = round_mask_wanted;
-        if ((text_wanted && !text_mode) || (draw_wanted && !draw_mode)) {  // core1 now has the whole vertical blank for line 0
+        const bool lines_wanted = text_wanted || draw_wanted;
+        if (lines_wanted && !text_mode) {  // core1 now has the whole vertical blank for line 0
             text_drawn_line = -1;
             text_want_line = 0;
         }
-        text_mode = text_wanted;
         draw_mode = draw_wanted;
+        text_mode = lines_wanted;
     }
     if (v_scanline == 0 && back_buffer_ready) {
         front_index = 1 - front_index;
@@ -532,7 +536,7 @@ void __scratch_x("") dma_irq_handler(void) {
 
     uint v_active = v_scanline - (MODE_V_TOTAL_LINES - MODE_V_ACTIVE_LINES);
 
-    if (text_mode || draw_mode) {
+    if (text_mode) {
         if (active_phase == 0) {
             ch->read_addr = (uintptr_t)vactive_line;
             ch->transfer_count = count_of(vactive_line);
@@ -1189,7 +1193,7 @@ static bool draw_mode_update(void) {
         back_buffer_ready = false;
         draw_front = draw_next = -1;
         draw_wanted = true;
-        while (!draw_mode && !time_reached(deadline)) tight_loop_contents();
+        while (!(text_mode && draw_mode) && !time_reached(deadline)) tight_loop_contents();
         draw_start();
     } else {
         draw_next = -1;
@@ -1199,6 +1203,7 @@ static bool draw_mode_update(void) {
         __dmb();
         draw_wanted = false;
         while (draw_mode && !time_reached(deadline)) tight_loop_contents();
+        while (text_drawing && !time_reached(deadline)) tight_loop_contents();
     }
     header_matched = false;
     frame_start_pending = false;

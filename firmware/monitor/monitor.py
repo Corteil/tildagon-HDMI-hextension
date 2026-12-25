@@ -26,24 +26,23 @@ anything else on SPI2 can't share it. It needs draw mode in the hexpansion's fir
 """
 import math
 import struct
+import sys
+from array import array
+
+try:
+    import micropython
+except ImportError:     # a computer: the tests
+    class micropython:
+        native = staticmethod(lambda f: f)
 
 W, H = 640, 480
 _ADDR, _STATUS, _MODE = 0x50, 0x8020, 0x22
 _VID, _PID = 0x1969, 0x4544
 _BAUD = 10_000_000
 _MAX = 16384            # the firmware's longest list
-_ROOM = 520             # the longest single command, bar pictures
+_FULL = _MAX - 700      # a list longer than this is sent before the next command, which may be 520 bytes
 TAU = math.pi * 2
 
-try:
-    ptr8
-except NameError:
-    pass
-try:
-    import micropython
-    _viper = micropython.viper
-except (ImportError, AttributeError):   # a computer: the tests
-    _viper = None
 
 
 def _sum_py(buf, start, end):
@@ -54,7 +53,39 @@ def _sum_py(buf, start, end):
     return b << 8 | a
 
 
-if _viper is not None:
+def _clamp(v):
+    return -32000 if v < -32000 else 32000 if v > 32000 else v
+
+
+def _lines_py(buf, n, pts, count, width):
+    """Pack the lines through pts (x, then y * 2 + 1 to draw to it or + 0 to move there) from
+    buf[n] on. Returns the new end."""
+    at = runs = 0
+    ax = ay = 0
+    for i in range(0, count, 2):
+        bx, by = _clamp(pts[i]), pts[i + 1]
+        draw, by = by & 1, _clamp(by >> 1)
+        if draw and i:                  # (the first point only starts: see stroke)
+            if runs == 0 or runs == 255:
+                buf[n], buf[n + 1], at = 7, width, n + 2
+                n += 3
+                runs = 0
+            struct.pack_into("<hhhh", buf, n, ax, ay, bx, by)
+            n += 8
+            runs += 1
+            buf[at] = runs
+        ax, ay = bx, by
+    return n
+
+
+def _box_py(buf, n, op, x0, y0, x1, y1):
+    """Pack a rectangle, at least a pixel each way, and return the new end."""
+    x0, x1, y0, y1 = _clamp(min(x0, x1)), _clamp(max(x0, x1)), _clamp(min(y0, y1)), _clamp(max(y0, y1))
+    struct.pack_into("<Bhhhh", buf, n, op, x0, y0, min(32000, max(1, x1 - x0)), min(32000, max(1, y1 - y0)))
+    return n + 9
+
+
+if sys.implementation.name == "micropython":
     @micropython.viper
     def _sum(buf, start: int, end: int) -> int:
         p = ptr8(buf)
@@ -74,26 +105,92 @@ if _viper is not None:
         return b << 8 | a
 
     @micropython.viper
-    def _line(buf, n: int, ax: int, ay: int, bx: int, by: int):
+    def _lines(buf, n: int, pts, count: int, width: int) -> int:
         p = ptr8(buf)
-        p[n] = ax
-        p[n + 1] = ax >> 8
-        p[n + 2] = ay
-        p[n + 3] = ay >> 8
-        p[n + 4] = bx
-        p[n + 5] = bx >> 8
-        p[n + 6] = by
-        p[n + 7] = by >> 8
-else:
-    _sum = _sum_py
+        q = ptr32(pts)
+        at = 0
+        runs = 0
+        ax = 0
+        ay = 0
+        i = 0
+        while i < count:
+            bx = q[i]
+            by = q[i + 1]
+            draw = by & 1
+            by = by >> 1
+            if bx < -32000:
+                bx = -32000
+            elif bx > 32000:
+                bx = 32000
+            if by < -32000:
+                by = -32000
+            elif by > 32000:
+                by = 32000
+            if draw and i:
+                if runs == 0 or runs == 255:
+                    p[n] = 7
+                    p[n + 1] = width
+                    at = n + 2
+                    n += 3
+                    runs = 0
+                p[n] = ax
+                p[n + 1] = ax >> 8
+                p[n + 2] = ay
+                p[n + 3] = ay >> 8
+                p[n + 4] = bx
+                p[n + 5] = bx >> 8
+                p[n + 6] = by
+                p[n + 7] = by >> 8
+                n += 8
+                runs += 1
+                p[at] = runs
+            ax = bx
+            ay = by
+            i += 2
+        return n
 
-    def _line(buf, n, ax, ay, bx, by):
-        struct.pack_into("<HHHH", buf, n, ax & 65535, ay & 65535, bx & 65535, by & 65535)
+    @micropython.viper
+    def _box(buf, n: int, op: int, x0: int, y0: int, x1: int, y1: int) -> int:
+        p = ptr8(buf)
+        if x1 < x0:
+            t = x0
+            x0 = x1
+            x1 = t
+        if y1 < y0:
+            t = y0
+            y0 = y1
+            y1 = t
+        if x0 < -15000:
+            x0 = -15000
+        if y0 < -15000:
+            y0 = -15000
+        if x1 > 15000:
+            x1 = 15000
+        if y1 > 15000:
+            y1 = 15000
+        x1 -= x0
+        y1 -= y0
+        if x1 < 1:
+            x1 = 1
+        if y1 < 1:
+            y1 = 1
+        p[n] = op
+        p[n + 1] = x0
+        p[n + 2] = x0 >> 8
+        p[n + 3] = y0
+        p[n + 4] = y0 >> 8
+        p[n + 5] = x1
+        p[n + 6] = x1 >> 8
+        p[n + 7] = y1
+        p[n + 8] = y1 >> 8
+        return n + 9
+else:
+    _sum, _lines, _box = _sum_py, _lines_py, _box_py
 
 
 def _lim(v):
     """A whole pixel that fits the 16 bits sent."""
-    return -32000 if v < -32000 else 32000 if v > 32000 else int(v + 32768.5) - 32768
+    return -32000 if v < -32000 else 32000 if v > 32000 else int(v)
 
 
 class Full(Exception):
@@ -117,31 +214,43 @@ class Ctx:
         self._saved = []
         self.split_at = H
         self.fixed = False          # the palette was given by number: colours aren't added
-        self._maps = ({}, {})       # each bank: packed colour -> number
+        self._path = array("i", bytes(2048))  # the lines: x, then y * 2 + 1 to draw to it, + 0 to move
+        self._k = 0                 # how much of it is used
+        self._maps = ({}, {})       # each bank: colour (r, g, b) -> number
         self._lists = ([], [])      # and the colours, by number
         self._new = [0, 0]          # how many of each the monitor has been sent
-        self._last = ([], [])       # the colours of the picture on the screen (keep)
+        self._over = [False, False] # more colours were wanted than there are: start afresh
+        self._old = None            # what was put aside then, for keep()
+        self._count = 0
+        self._still = {}
         self.start()
 
     # ---- the list -------------------------------------------------------------
     def start(self, clear=True):
         self.n = 8
         self._ink = -1
-        self._rgb = 0xFFFFFF
-        self._pts = []              # outlines: lists of x, y
+        self._rgb = (1, 1, 1)
+        self._panel = False
+        self._k = 0
         self._shape = None
-        if not self.fixed:
-            for bank in (0, 1):
-                self._maps[bank].clear()
-                self._lists[bank][:] = []
-                self._new[bank] = 0
-                if clear:
-                    self._colour(0, bank)   # number 0 is black: the background
-                else:                       # the monitor still has these
-                    for c in self._last[bank]:
-                        self._maps[bank][c] = len(self._lists[bank])
-                        self._lists[bank].append(c)
-                    self._new[bank] = len(self._last[bank])
+        # The monitor remembers the colours, so they are only sent when new, and all of them now
+        # and then in case a picture was lost.
+        if clear:
+            self._old = None
+            if not self.fixed and (self._over[0] or self._over[1] or not self._maps[0]):
+                self._old = (self._maps, self._lists, self._new)
+                self._maps = ({}, {})
+                self._lists = ([], [])
+                self._new = [0, 0]
+                self._over = [False, False]
+                self._colour((0, 0, 0), 0)      # number 0 is black: the background
+                self._colour((0, 0, 0), 1)
+            self._count += 1
+            if self._count & 63 == 0:
+                self._new = [0, 0]
+        elif self._old is not None:             # keep(): the last picture's colours after all
+            self._maps, self._lists, self._new = self._old
+            self._old = None
         self._put(b"\x03\x00" if clear else b"\x0d")
         self._put(struct.pack("<BH", 2, self.split_at))
 
@@ -156,8 +265,9 @@ class Ctx:
         self.buf[n:end] = data
         self.n = end
 
-    def _need(self, size=_ROOM):
-        if self.n + size + 160 > _MAX:      # 160: room to end with (finish)
+    def _need(self, size=0):
+        """Room for the next command, and size bytes more."""
+        if self.n + size > _FULL:
             if self.on_full is None:
                 raise Full()
             self.on_full()
@@ -169,60 +279,79 @@ class Ctx:
             first = self._new[bank]
             if first < len(colours):
                 self._put(bytes((1, bank, first, len(colours) - first)))
-                for c in colours[first:]:
-                    self._put(struct.pack("<H", (c >> 8 & 0xF800) | (c >> 5 & 0x7E0) | (c >> 3 & 31)))
+                for r, g, b in colours[first:]:
+                    self._put(struct.pack("<H", int(r * 31 + 0.5) << 11 | int(g * 63 + 0.5) << 5 | int(b * 31 + 0.5)))
                 self._new[bank] = len(colours)
         if more:
             self._put(b"\x0e")
-        else:
-            for bank in (0, 1):
-                self._last[bank][:] = self._lists[bank]
         n = self.n
         struct.pack_into("<HH", self.buf, 4, n - 8, _sum(self.buf, 8, n))
         return memoryview(self.buf)[:n]
 
+    def still(self, name, draw):
+        """draw() makes a part that never changes: it is
+        packed once, then only copied. Its place and scale must be the same each time."""
+        kept = self._still.get(name)
+        if kept is not None and kept[1] == (self._lists[0][:kept[2]], self._lists[1][:kept[3]]):
+            self._need(len(kept[0]))
+            self._put(kept[0])
+            self._ink = -1
+            return
+        self._need(4000)
+        self._ink = -1
+        n = self.n
+        draw()
+        self._ink = -1
+        if self.n > n:              # (not if it went in two lists)
+            a, b = len(self._lists[0]), len(self._lists[1])
+            self._still[name] = (bytes(self.buf[n:self.n]), (list(self._lists[0]), list(self._lists[1])), a, b)
+
     # ---- colours ----------------------------------------------------------------
-    def rgb(self, r, g, b):
-        self._rgb = (int(r * 255 + 0.5) & 255) << 16 | (int(g * 255 + 0.5) & 255) << 8 | (int(b * 255 + 0.5) & 255)
+    @micropython.native
+    def rgb(self, *rgb):
+        self._rgb = rgb
+        self._panel = False
         return self
 
     def rgba(self, r, g, b, a):
         """No mixing with what is behind: fainter instead, and a see-through black panel is a
         chequered one (fill())."""
-        self._dim = r == 0 and g == 0 and b == 0 and a < 1
-        if self._dim:
-            self._rgb = -1
-            return self
-        return self.rgb(r * a, g * a, b * a)
+        self._panel = a < 1 and r == 0 and g == 0 and b == 0
+        self._rgb = (r * a, g * a, b * a)
+        return self
 
     def _colour(self, rgb, bank):
         i = self._maps[bank].get(rgb)
         if i is None:
             colours = self._lists[bank]
+            c = tuple([min(1.0, max(0.0, v)) for v in rgb])
             if len(colours) < 16 and not self.fixed:
                 i = len(colours)
-                colours.append(rgb)
+                colours.append(c)
             else:
-                best = 1 << 30
+                self._over[bank] = not self.fixed
+                best = 99.0
                 i = 0
-                r, g, b = rgb >> 16, rgb >> 8 & 255, rgb & 255
-                for k, c in enumerate(colours):
-                    dr, dg, db = (c >> 16) - r, (c >> 8 & 255) - g, (c & 255) - b
-                    d = 3 * dr * dr + 6 * dg * dg + db * db
+                for k, o in enumerate(colours):
+                    d = 3 * (o[0] - c[0]) ** 2 + 6 * (o[1] - c[1]) ** 2 + (o[2] - c[2]) ** 2
                     if d < best:
                         best, i = d, k
             self._maps[bank][rgb] = i
         return i
 
+    @micropython.native
     def _pen(self, y):
         """The colour for something whose top is at pixel y."""
-        rgb = self._rgb if self._rgb >= 0 else 0
-        i = self._colour(rgb, 1 if y >= self.split_at else 0)
+        bank = 1 if y >= self.split_at else 0
+        i = self._maps[bank].get(self._rgb)
+        if i is None:
+            i = self._colour(self._rgb, bank)
         if i != self._ink:
             self._ink = i
-            self.buf[self.n] = 5
-            self.buf[self.n + 1] = i
-            self.n += 2
+            n = self.n
+            self.buf[n] = 5
+            self.buf[n + 1] = i
+            self.n = n + 2
 
     # ---- paths ------------------------------------------------------------------
     def save(self):
@@ -250,138 +379,134 @@ class Ctx:
     def no_clip(self):
         return self.clip(0, 0, W, H)
 
+    @micropython.native
     def begin_path(self):
-        self._pts = []
+        self._k = 0
         self._shape = None
         return self
 
+    @micropython.native
     def move_to(self, x, y):
-        self._pts.append([x, y])
+        k = self._k
+        p = self._path
+        if k >= len(p):
+            p.extend(p)
+        p[k] = int(x * self.scale + self.ox)
+        p[k + 1] = int(y * self.scale + self.oy) << 1
+        self._k = k + 2
         return self
 
+    @micropython.native
     def line_to(self, x, y):
-        if not self._pts:
-            return self.move_to(x, y)
-        p = self._pts[-1]
-        p.append(x)
-        p.append(y)
+        k = self._k
+        p = self._path
+        if k >= len(p):
+            p.extend(p)
+        p[k] = int(x * self.scale + self.ox)
+        p[k + 1] = int(y * self.scale + self.oy) << 1 | (1 if k else 0)
+        self._k = k + 2
         return self
 
     def close_path(self):
-        if self._pts:
-            p = self._pts[-1]
-            p.append(p[0])
-            p.append(p[1])
+        p = self._path
+        k = i = self._k
+        while i:
+            i -= 2
+            if not p[i + 1] & 1:        # where this outline started
+                if k >= len(p):
+                    p.extend(p)
+                p[k] = p[i]
+                p[k + 1] = p[i + 1] | 1
+                self._k = k + 2
+                break
         return self
 
+    @micropython.native
     def rectangle(self, x, y, w, h):
-        self._shape = (0, x, y, w, h)
+        self._shape = (x, y, w, h)
         return self
 
     def arc(self, x, y, r, a0, a1, d=0):
-        self._shape = (1, x, y, r, a0, a1)
+        self._shape = (x, y, r, a0, a1)
         return self
 
-    def _done(self):
-        self._pts = []
+    @micropython.native
+    def fill(self):
+        if self.n > _FULL:
+            self._need()
+        sh = self._shape
+        if sh is not None and len(sh) == 4:
+            k = self.scale
+            x, y, w, h = sh
+            x0, y0 = int(x * k + self.ox), int(y * k + self.oy)
+            if w and h:
+                if self._panel:
+                    op = 11
+                else:
+                    op = 6
+                    self._pen(y0)
+                self.n = _box(self.buf, self.n, op, x0, y0, int((x + w) * k + self.ox), int((y + h) * k + self.oy))
+        elif sh is not None:
+            x, y, r, a0, a1 = sh
+            if abs(a1 - a0) >= TAU - 0.001:
+                k = self.scale
+                cy, pr = _lim(self.oy + y * k), _lim(r * k)
+                self._pen(cy - pr)
+                self._put(struct.pack("<Bhhh", 10, _lim(self.ox + x * k), cy, pr))
+            else:
+                self.move_to(x, y)
+                self._arc(False)
+        n = self._k
+        if n:
+            p = self._path
+            i = 0
+            while i < n:
+                j = i + 2
+                while j < n and p[j + 1] & 1:
+                    j += 2
+                if j - i >= 6:
+                    self._poly(i, min(j, i + 128))
+                i = j
+            self._k = 0
         self._shape = None
         return self
 
-    def fill(self):
+    def _poly(self, i, j):
         self._need()
-        k, ox, oy = self.scale, self.ox, self.oy
-        sh = self._shape
-        if sh is not None and sh[0] == 0:
-            _, x, y, w, h = sh
-            x0, y0, x1, y1 = _lim(ox + x * k), _lim(oy + y * k), _lim(ox + (x + w) * k), _lim(oy + (y + h) * k)
-            if x1 < x0:
-                x0, x1 = x1, x0
-            if y1 < y0:
-                y0, y1 = y1, y0
-            if x1 == x0 and w:          # thin things still show
-                x1 += 1
-            if y1 == y0 and h:
-                y1 += 1
-            if self._rgb < 0:
-                op = 11
-            else:
-                op = 6
-                self._pen(y0)
-            self.buf[self.n] = op
-            _line(self.buf, self.n + 1, x0, y0, min(32000, x1 - x0), min(32000, y1 - y0))
-            self.n += 9
-        elif sh is not None:
-            _, x, y, r, a0, a1 = sh
-            if abs(a1 - a0) >= TAU - 0.001:
-                cy, pr = _lim(oy + y * k), _lim(r * k)
-                self._pen(cy - pr)
-                self._put(struct.pack("<Bhhh", 10, _lim(ox + x * k), cy, pr))
-            else:
-                self._poly([x, y] + self._arc_points())
-        for p in self._pts:
-            if len(p) >= 6:
-                self._poly(p)
-        return self._done()
-
-    def _poly(self, p):
-        self._need()
-        k, ox, oy = self.scale, self.ox, self.oy
-        n = min(64, len(p) // 2)
-        pts = [_lim((oy if i & 1 else ox) + p[i] * k) for i in range(n * 2)]
+        p = self._path
+        pts = [_lim(p[k] >> 1 if k & 1 else p[k]) for k in range(i, j)]
         self._pen(min(pts[1::2]))
-        self._put(struct.pack("<BB%dh" % (n * 2), 8, n, *pts))
+        self._put(struct.pack("<BB%dh" % len(pts), 8, len(pts) // 2, *pts))
 
-    def _arc_points(self):
-        _, x, y, r, a0, a1 = self._shape
+    def _arc(self, move=True):
+        x, y, r, a0, a1 = self._shape
         n = max(8, min(60, int(abs(r * self.scale * (a1 - a0)) / 6)))
-        out = []
         for i in range(n + 1):
             a = a0 + (a1 - a0) * i / n
-            out.append(x + r * math.cos(a))
-            out.append(y + r * math.sin(a))
-        return out
+            (self.move_to if i == 0 and move else self.line_to)(x + r * math.cos(a), y + r * math.sin(a))
 
     def stroke(self):
         sh = self._shape
-        if sh is not None and sh[0] == 0:
-            _, x, y, w, h = sh
-            self._pts.append([x, y, x + w, y, x + w, y + h, x, y + h, x, y])
-        elif sh is not None:
-            self._pts.append(self._arc_points())
-        k, ox, oy = self.scale, self.ox + 32768.5, self.oy + 32768.5
-        width = max(1, min(8, int(self.line_width * k + 0.5)))
-        self._need()
-        self._pen(oy - 32768 if not self._pts else _lim(self.oy + self._pts[0][1] * k))
-        buf = self.buf
-        at = n = 0          # where this run's count is, and how many lines it has
-        for p in self._pts:
-            m = len(p)
-            if m < 4:
-                continue
-            ax, ay = _lim(self.ox + p[0] * k), _lim(self.oy + p[1] * k)
-            for i in range(2, m, 2):
-                bx, by = _lim(self.ox + p[i] * k), _lim(self.oy + p[i + 1] * k)
-                if n == 0 or n == 60:
-                    if n:
-                        buf[at] = n
-                    before = self.n
-                    self._need()
-                    if self.n < before:     # a new list: the pen again
-                        self._pen(ay)
-                    j = self.n
-                    buf[j] = 7
-                    buf[j + 1] = width
-                    at = j + 2
-                    self.n = j + 3
-                    n = 0
-                j = self.n
-                _line(buf, j, ax, ay, bx, by)
-                self.n = j + 8
-                n += 1
-                ax, ay = bx, by
-        if n:
-            buf[at] = n
-        return self._done()
+        if sh is not None:
+            if len(sh) == 4:
+                x, y, w, h = sh
+                self.move_to(x, y).line_to(x + w, y).line_to(x + w, y + h).line_to(x, y + h).line_to(x, y)
+            else:
+                self._arc()
+            self._shape = None
+        k = self._k
+        if k:
+            width = max(1, min(8, int(self.line_width * self.scale + 0.5)))
+            p = self._path
+            i = 0
+            while i < k:                # in runs that fit a list: a run is at most 1,000 numbers
+                j = min(k, i + 1000)
+                self._need(4100)
+                self._pen(p[1] >> 1)
+                self.n = _lines(self.buf, self.n, memoryview(p)[i:j], j - i, width)
+                i = j if j == k else j - 2      # the last point again: where the next starts
+            self._k = 0
+        return self
 
     # ---- text: one fixed font, 8 x 16 pixels, up to 4 times as big ----------------
     def _text_scale(self):
@@ -393,9 +518,9 @@ class Ctx:
 
     def text(self, s):
         data = bytes([ord(c) if 32 <= ord(c) < 127 else 63 for c in str(s)])[:255]
-        p = self._pts[-1] if self._pts else (0, 0)
         big = self._text_scale()
-        x, y = self.ox + p[-2] * self.scale, self.oy + p[-1] * self.scale
+        k = self._k
+        x, y = (self._path[k - 2], self._path[k - 1] >> 1) if k else (self.ox, self.oy)
         w = len(data) * 8 * big
         if self.text_align == self.CENTER:
             x -= w / 2
@@ -411,7 +536,8 @@ class Ctx:
             self._pen(y)
             self._put(struct.pack("<BhhBB", 9, _lim(x), y, big, len(data)))
             self._put(data)
-        return self._done()
+        self._k = 0
+        return self
 
 
 def find_port():
@@ -499,10 +625,13 @@ class Monitor:
         """Give up to 16 colours by number, each (r, g, b) from 0 to 1. None: chosen as used."""
         c = self.ctx
         c.fixed = colours is not None
+        if colours is None:
+            c._over = [True, True]
         if colours is not None:
             for b in ((0, 1) if c.split_at >= H else (bank,)):
                 c._maps[b].clear()
-                c._lists[b][:] = [int(r * 255) << 16 | int(g * 255) << 8 | int(bl * 255) for r, g, bl in colours[:16]]
+                c._over[b] = False
+                c._lists[b][:] = [tuple(rgb) for rgb in colours[:16]]
                 c._new[b] = 0
         c.start()
 
@@ -513,8 +642,8 @@ class Monitor:
         ctx = self.ctx
         done = 0
         while done < h:
-            rows = min(h - done, (_MAX - 400) // row)
-            ctx._need(9 + rows * row)
+            rows = min(h - done, (_FULL - 700) // row)
+            ctx._need(rows * row)
             ctx._put(struct.pack("<Bhhhh", 12, x, y + done, w, rows))
             ctx._put(view[done * row:(done + rows) * row])
             done += rows
