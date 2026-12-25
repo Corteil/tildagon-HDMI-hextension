@@ -48,6 +48,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "draw_list.h"
 #include "eeprom_i2c.h"
 #include "spi_slave_rx.pio.h"
 #include "text_proto.h"
@@ -385,7 +386,10 @@ static uint32_t text_line[2][TEXT_LINE_WORDS];  // line y is drawn into text_lin
 static spin_lock_t *text_lock;
 
 static volatile bool text_wanted = false;   // set by core0 once the colour table is ready
-static volatile bool text_mode = false;     // what is on the screen, changed only between frames
+// core1 makes the lines (text or draw mode), changed only between frames. One flag for both: with
+// the mirror's round picture the video interrupt has about 200 cycles to spare at the top of the
+// screen, and one more test there lost the picture at 5 of 14 starts.
+static volatile bool text_mode = false;
 static volatile bool text_drawing = false;  // core1 may be using the colour table
 static volatile int text_want_line = 0, text_drawn_line = -1;
 static volatile uint32_t text_frames = 0;
@@ -412,11 +416,72 @@ static void __not_in_flash_func(text_take_screen)(void) {
     proto_unlock();
 }
 
+// ----------------------------------------------------------------------------
+// Draw mode (../../common/draw_list.h). The mirror's two buffers become two 640x480 pictures in 16
+// colours, the memory the lists arrive in, and the colour tables. core1 turns each line into
+// RGB565 just before it is sent, as for text.
+//
+// The mirror's memory is only reused while the video shows neither: going in, the screen is first
+// switched to draw mode with no picture (black); coming out, the memory is blacked first.
+
+#define DRAW_RING_BITS 15
+#define DRAW_RING_SIZE (1u << DRAW_RING_BITS)
+typedef struct {
+    uint8_t ring[DRAW_RING_SIZE];         // first: the DMA needs it aligned to its size
+    uint32_t colours[2][2][256];          // per picture, per bank: two pixels for each byte
+    uint8_t picture[2][DRAW_BYTES];
+    uint8_t list[DRAW_MAX_LIST];
+} draw_mem_t;
+_Static_assert(sizeof(draw_mem_t) + DRAW_RING_SIZE <= sizeof(framebuf), "draw mode needs more memory");
+
+static draw_mem_t *draw_mem;
+static int draw_split[2];
+static volatile int draw_front = -1;      // the picture shown, -1: black. Only core1 changes it to 0 or 1
+static volatile int draw_next = -1;       // a finished picture, taken at the next line 0
+static volatile bool draw_wanted = false; // as text_wanted
+static volatile bool draw_mode = false;  // and it is draw mode
+static volatile uint32_t draw_late_lines = 0, draw_worst_cycles = 0, draw_shown = 0;
+
+static void __not_in_flash_func(draw_render_line)(uint32_t *out, int y) {
+    if (y == 0 && draw_next >= 0) {
+        draw_front = draw_next;
+        __dmb();
+        draw_next = -1;
+        draw_shown++;
+    }
+    const int front = draw_front;
+    if (front < 0) {
+        for (int i = 0; i < TEXT_LINE_WORDS; i++) {
+            out[i] = 0;
+            __compiler_memory_barrier();  // no memset: it is in flash
+        }
+        return;
+    }
+    const uint32_t *in = (const uint32_t *)(draw_mem->picture[front] + y * DRAW_STRIDE);
+    const uint32_t *colours = draw_mem->colours[front][y >= draw_split[front]];
+    for (int i = 0; i < DRAW_STRIDE / 4; i++, out += 4) {
+        const uint32_t four = in[i];
+        out[0] = colours[four & 255];
+        out[1] = colours[four >> 8 & 255];
+        out[2] = colours[four >> 16 & 255];
+        out[3] = colours[four >> 24];
+    }
+}
+
 // core1's main loop: draws the line the interrupt asks for
 static void __not_in_flash_func(text_draw_wanted)(void) {
     text_drawing = true;
     __dmb();  // core0 sees this before text_mode is read: it waits for both to be false
-    if (text_mode) {
+    if (draw_mode) {
+        const int y = text_want_line;
+        if (y != text_drawn_line) {
+            const uint32_t start = m33_hw->dwt_cyccnt;
+            draw_render_line(text_line[y & 1], y);
+            const uint32_t taken = m33_hw->dwt_cyccnt - start;
+            text_drawn_line = y;
+            if (taken > draw_worst_cycles) draw_worst_cycles = taken;
+        }
+    } else if (text_mode) {
         const int y = text_want_line;
         if (y != text_drawn_line) {
             if (y == 0) text_take_screen();
@@ -442,11 +507,13 @@ void __scratch_x("") dma_irq_handler(void) {
 
     if (v_scanline == 0) {
         round_mask = round_mask_wanted;
-        if (text_wanted && !text_mode) {  // core1 now has the whole vertical blank for line 0
+        const bool lines_wanted = text_wanted || draw_wanted;
+        if (lines_wanted && !text_mode) {  // core1 now has the whole vertical blank for line 0
             text_drawn_line = -1;
             text_want_line = 0;
         }
-        text_mode = text_wanted;
+        draw_mode = draw_wanted;
+        text_mode = lines_wanted;
     }
     if (v_scanline == 0 && back_buffer_ready) {
         front_index = 1 - front_index;
@@ -478,7 +545,10 @@ void __scratch_x("") dma_irq_handler(void) {
             ch->read_addr = (uintptr_t)text_line[v_active & 1];
             ch->transfer_count = TEXT_LINE_WORDS;
             active_phase = 0;
-            if (text_drawn_line != (int)v_active) text_late_lines++;
+            if (text_drawn_line != (int)v_active) {
+                if (draw_mode) draw_late_lines++;
+                else text_late_lines++;
+            }
             if (v_active == MODE_V_ACTIVE_LINES - 1) {
                 text_want_line = 0;
                 text_frames++;
@@ -852,6 +922,112 @@ static void spi0_discard_ring(void) {
     spi_ring_read_pos = write_pos;
 }
 
+// Point the receiver's DMA at another ring. Only between bytes: anything on its way is lost.
+static void spi_rx_retarget(uint8_t *ring, uint bits) {
+    dma_channel_abort(spi_rx_dma_chan);
+    dma_channel_config c = dma_channel_get_default_config(spi_rx_dma_chan);
+    channel_config_set_transfer_data_size(&c, DMA_SIZE_8);
+    channel_config_set_read_increment(&c, false);
+    channel_config_set_write_increment(&c, true);
+    channel_config_set_dreq(&c, pio_get_dreq(SPI_SLAVE_PIO, SPI_SLAVE_SM, false));
+    channel_config_set_ring(&c, true, bits);
+    dma_channel_configure(spi_rx_dma_chan, &c, ring, &SPI_SLAVE_PIO->rxf[SPI_SLAVE_SM], 0xFFFFFFFFu, true);
+}
+
+static uint32_t draw_pos = 0;                 // how far into the ring the lists have been read
+static uint16_t draw_done = 0, draw_refused = 0, draw_longest = 0;
+static draw_look_t draw_look;
+static bool draw_part = false;                // a picture is part drawn (MORE)
+
+static void draw_status_put(int at, uint32_t v) {
+    draw_status[at] = (uint8_t)v;
+    draw_status[at + 1] = (uint8_t)(v >> 8);
+}
+
+static void draw_start(void) {
+    draw_mem = (draw_mem_t *)(((uintptr_t)framebuf + DRAW_RING_SIZE - 1) & ~(uintptr_t)(DRAW_RING_SIZE - 1));
+    memset(framebuf, 0, sizeof(framebuf));
+    memset(&draw_look, 0, sizeof(draw_look));
+    draw_look.split = DRAW_H;
+    draw_part = false;
+    draw_pos = 0;
+    draw_done = draw_refused = draw_longest = 0;
+    draw_late_lines = draw_worst_cycles = draw_shown = 0;
+    spi_rx_retarget(draw_mem->ring, DRAW_RING_BITS);
+}
+
+static void draw_stop(void) {
+    spi_rx_retarget(spi_rx_ring, SPI_RING_BITS);
+    spi_ring_read_pos = 0;
+    memset(framebuf, 0, sizeof(framebuf));
+}
+
+static inline uint32_t draw_ring_at(uint32_t i) { return draw_mem->ring[(draw_pos + i) & (DRAW_RING_SIZE - 1)]; }
+
+// Draws one list, if a whole one has arrived. A damaged one is skipped a byte at a time until the
+// next "TDHL", so it costs only itself.
+static void draw_poll(void) {
+    static absolute_time_t part_since;
+    const uint32_t write_pos = (dma_channel_hw_addr(spi_rx_dma_chan)->write_addr - (uintptr_t)draw_mem->ring)
+                               & (DRAW_RING_SIZE - 1);
+    static uint32_t last_write;
+    uint32_t have = (write_pos - draw_pos) & (DRAW_RING_SIZE - 1);
+    if (write_pos != last_write) {
+        total_bytes_seen += (write_pos - last_write) & (DRAW_RING_SIZE - 1);
+        last_write = write_pos;
+        part_since = get_absolute_time();
+    }
+    while (have >= 4 && !(draw_ring_at(0) == 'T' && draw_ring_at(1) == 'D' && draw_ring_at(2) == 'H' && draw_ring_at(3) == 'L')) {
+        draw_pos = (draw_pos + 1) & (DRAW_RING_SIZE - 1);
+        have--;
+    }
+    if (have >= 8) {
+        const uint32_t len = draw_ring_at(4) | draw_ring_at(5) << 8, sum = draw_ring_at(6) | draw_ring_at(7) << 8;
+        if (len <= DRAW_MAX_LIST && have < 8 + len) {
+            // part-received: wait, but not for ever, or the next list would be eaten to complete it
+            if (absolute_time_diff_us(part_since, get_absolute_time()) < 20000) return;
+        } else if (len <= DRAW_MAX_LIST) {
+            const uint32_t from = (draw_pos + 8) & (DRAW_RING_SIZE - 1);
+            const uint32_t first = len < DRAW_RING_SIZE - from ? len : DRAW_RING_SIZE - from;
+            memcpy(draw_mem->list, draw_mem->ring + from, first);
+            memcpy(draw_mem->list + first, draw_mem->ring, len - first);
+            if (draw_checksum(draw_mem->list, len) == sum) {
+                draw_pos = (from + len) & (DRAW_RING_SIZE - 1);
+                // the last finished picture must be on the screen before its other one is reused
+                const absolute_time_t deadline = make_timeout_time_ms(50);
+                while (draw_next >= 0 && !time_reached(deadline)) tight_loop_contents();
+                const int back = draw_front == 0 ? 1 : 0;
+                draw_look.shown = draw_front >= 0 ? draw_mem->picture[draw_front] : NULL;
+                const uint32_t start = time_us_32();
+                const bool good = draw_run(draw_mem->picture[back], &draw_look, draw_mem->list, len);
+                draw_status_put(8, time_us_32() - start);
+                if (len > draw_longest) draw_longest = (uint16_t)len;
+                if (good) draw_done++;
+                else draw_refused++;
+                draw_part = good && draw_look.more;
+                if (good && !draw_part) {
+                    for (int bank = 0; bank < 2; bank++) {
+                        for (int i = 0; i < 256; i++) {
+                            draw_mem->colours[back][bank][i] = draw_look.palette[bank][i >> 4]
+                                | (uint32_t)draw_look.palette[bank][i & 15] << 16;
+                        }
+                    }
+                    draw_split[back] = draw_look.split;
+                    __dmb();
+                    draw_next = back;
+                }
+                draw_status_put(4, draw_done);
+                draw_status_put(6, draw_refused);
+                draw_status_put(14, draw_longest);
+                return;
+            }
+        }
+        draw_refused++;
+        draw_status_put(6, draw_refused);
+        draw_pos = (draw_pos + 1) & (DRAW_RING_SIZE - 1);
+    }
+}
+
 // Drains whatever spi_rx_dma_chan has written into spi_rx_ring since the
 // last call, scans for "TDHD", then writes real pixels straight into
 // framebuf[recv_buf] as they arrive. Called directly from main()'s loop,
@@ -976,9 +1152,9 @@ static void status_led_update(bool receiving, absolute_time_t *next_toggle, bool
 
 // Follows the badge's choice of mirror or text. Returns true while text is on: then mirror frames
 // are thrown away and nothing else may write to the back buffer.
+static bool text_on = false, draw_on = false;  // one at most: each waits for the other to end
 static bool text_mode_update(void) {
-    static bool text_on = false;
-    const bool asked = eeprom_i2c_text_mode();
+    const bool asked = eeprom_i2c_text_mode() && !draw_on;
     if (asked == text_on) {
         if (text_on) text_style_step(16);  // after a change of colours: a little at a time
         return text_on;
@@ -1005,6 +1181,36 @@ static bool text_mode_update(void) {
     pixel_index = 0;
     text_on = asked;
     return text_on;
+}
+
+// Follows the badge's choice of draw mode; returns true while it is on.
+static bool draw_mode_update(void) {
+    const bool asked = eeprom_i2c_draw_mode() && !text_on;
+    if (asked == draw_on) return draw_on;
+    const absolute_time_t deadline = make_timeout_time_ms(100);
+    if (asked) {
+        while (back_buffer_ready && !time_reached(deadline)) tight_loop_contents();
+        back_buffer_ready = false;
+        draw_front = draw_next = -1;
+        draw_wanted = true;
+        while (!(text_mode && draw_mode) && !time_reached(deadline)) tight_loop_contents();
+        draw_start();
+    } else {
+        draw_next = -1;
+        draw_front = -1;
+        sleep_ms(40);  // two frames: core1 has stopped reading the pictures
+        draw_stop();
+        __dmb();
+        draw_wanted = false;
+        while (draw_mode && !time_reached(deadline)) tight_loop_contents();
+        while (text_drawing && !time_reached(deadline)) tight_loop_contents();
+    }
+    header_matched = false;
+    frame_start_pending = false;
+    frame_complete = false;
+    pixel_index = 0;
+    draw_on = asked;
+    return draw_on;
 }
 
 int main(void) {
@@ -1104,9 +1310,18 @@ int main(void) {
 
     for (;;) {
         proto_poll();  // text commands from the badge
-        const bool text_on = text_mode_update();
-        if (text_on) spi0_discard_ring();
-        else spi0_process_ring();
+        draw_mode_update();
+        text_mode_update();
+        const bool mirror_off = text_on || draw_on;  // the mirror's memory is in use
+        if (draw_on) {
+            draw_poll();
+            draw_status_put(10, draw_late_lines);
+            draw_status_put(12, draw_shown);
+        } else if (text_on) {
+            spi0_discard_ring();
+        } else {
+            spi0_process_ring();
+        }
 
         gpio_put(PIN_BOOST_EN, (eeprom_i2c_ctrl() & EEPROM_CTRL_BOOST_EN) != 0);
         round_mask_wanted = eeprom_i2c_round_mask();
@@ -1163,7 +1378,7 @@ int main(void) {
 
         bool genuinely_idle =
             absolute_time_diff_us(last_byte_time, get_absolute_time()) >= IDLE_AFTER_MS * 1000;
-        if (genuinely_idle && ever_received_frame && !text_on) {
+        if (genuinely_idle && ever_received_frame && !mirror_off) {
             fill_static_noise();
         }
 
@@ -1178,7 +1393,7 @@ int main(void) {
         }
 #endif
 
-        if (total_bytes_seen == 0 && !text_on && time_reached(next_testcard_blink)) {
+        if (total_bytes_seen == 0 && !mirror_off && time_reached(next_testcard_blink)) {
             testcard_logo_on = !testcard_logo_on;
             next_testcard_blink = delayed_by_ms(next_testcard_blink, 700);
             int buf = back_index();

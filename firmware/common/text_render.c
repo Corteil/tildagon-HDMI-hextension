@@ -31,6 +31,11 @@ typedef struct {
 static quad_t (*quads)[16], (*dim_quads)[16];  // 256 entries each, in memory lent to text_init()
 _Static_assert(2 * 256 * 16 * sizeof(quad_t) == TEXT_TABLE_BYTES, "TEXT_TABLE_BYTES is wrong");
 
+// A character's sixteen rows, for draw_list.c; NULL if the font has no such character.
+const uint8_t *IN_RAM(text_glyph)(unsigned c) {
+    return c >= FONT_FIRST && c <= FONT_LAST ? font8x16[FONT_MONO][c - FONT_FIRST] : 0;
+}
+
 static volatile int font_in_use = FONT_MONO;
 static volatile bool scanlines_on = false;
 static int colours_in_use = COLOURS_FULL;

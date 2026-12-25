@@ -61,6 +61,15 @@ bool eeprom_i2c_round_mask(void);
 // ../../common/text_proto.h in either mode.
 bool eeprom_i2c_text_mode(void);
 
+// Draw mode: 0x22 = 2 shows what the badge draws at 640x480 (../../common/draw_list.h), sent over
+// the mirror's SPI wires. The badge first checks for "DRW1" at 0x8020.
+bool eeprom_i2c_draw_mode(void);
+
+// Read at I2C address 0x8020, 16 bytes: "DRW1", then u16s: lists drawn, lists refused, the last
+// list's drawing time in us, late video lines, pictures shown, bytes in the longest list.
+#define DRAW_STATUS_BYTES 16
+extern volatile uint8_t draw_status[DRAW_STATUS_BYTES];
+
 // Diagnostics: how many read/write byte events the ISR has serviced,
 // and whether the header (byte 0) has ever been read.
 uint32_t eeprom_i2c_read_count(void);

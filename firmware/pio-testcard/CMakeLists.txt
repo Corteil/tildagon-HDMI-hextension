@@ -57,6 +57,7 @@ add_executable(pio_testcard
     src/eeprom_i2c.c
     ${COMMON}/text_render.c
     ${COMMON}/text_proto.c
+    ${COMMON}/draw_list.c
 )
 
 target_link_libraries(pio_testcard
@@ -92,6 +93,7 @@ add_executable(pio_testcard_debug
     src/eeprom_i2c.c
     ${COMMON}/text_render.c
     ${COMMON}/text_proto.c
+    ${COMMON}/draw_list.c
 )
 target_link_libraries(pio_testcard_debug
     pico_stdlib
