@@ -85,6 +85,48 @@ def _box_py(buf, n, op, x0, y0, x1, y1):
     return n + 9
 
 
+def _rect_py(f, out):
+    """The rectangle f (x, y, w, h, ox, oy) * its scale, in pixels, into out (x0, y0, x1, y1).
+    False if it has no width or no height."""
+    x, y, w, h, ox, oy, k = f
+    out[0], out[1] = math.floor(x * k + ox), math.floor(y * k + oy)
+    out[2], out[3] = math.floor((x + w) * k + ox), math.floor((y + h) * k + oy)
+    return w != 0 and h != 0
+
+
+def _poly_py(buf, n, pts, i, j):
+    """Pack the shape through pts[i:j] (x, y * 2 + 0 or 1), at most 64 points; the new end."""
+    buf[n], buf[n + 1] = 8, (j - i) // 2
+    n += 2
+    for k in range(i, j, 2):
+        struct.pack_into("<hh", buf, n, _clamp(pts[k]), _clamp(pts[k + 1] >> 1))
+        n += 4
+    return n
+
+
+def _top_py(pts, i, j):
+    """The smallest y in pts[i:j]."""
+    return _clamp(min([pts[k] for k in range(i + 1, j, 2)]) >> 1)
+
+
+def _copy_py(buf, n, data, size):
+    buf[n:n + size] = data
+    return n + size
+
+
+def _text_py(buf, n, data, size):
+    """Copy text, with ? for what the font hasn't got."""
+    for i in range(size):
+        buf[n + i] = data[i] if 32 <= data[i] < 127 else 63
+    return n + size
+
+
+def _cmd_py(buf, n, op, a, b, c, d):
+    """Pack a command with four numbers, and return the new end."""
+    struct.pack_into("<Bhhhh", buf, n, op, a, b, c, d)
+    return n + 9
+
+
 def _near_py(p, n, r, g, b):
     """The nearest of the n colours in p (3 bytes each) to r, g, b: how far << 4 | its number."""
     best = 1 << 26
@@ -114,6 +156,133 @@ if sys.implementation.name == "micropython":
             i += 1
             k += 3
         return best
+
+    # Fractions are objects on the badge, and each sum makes another, for the garbage collector
+    # to find. So a rectangle's go in an array, and are read here as their bits: whole numbers
+    # with 14 binary places, good to 8191 units.
+    @micropython.viper
+    def _rect(f, out) -> int:
+        p = ptr32(f)
+        q = ptr32(out)
+        i = 0
+        while i < 7:
+            v = p[i]
+            e = (v >> 23) & 255
+            m = (v & 0x7fffff) | 0x800000
+            if e >= 140:
+                m = 0x7ffffff
+            elif e >= 136:
+                m = m << (e - 136)
+            elif e > 112:
+                e = 136 - e
+                m = (m + (1 << (e - 1))) >> e
+            else:
+                m = 0
+            if v < 0:
+                m = 0 - m
+            q[i] = m
+            i += 1
+        k = q[6]
+        if k == 0x8000:         # 2, 1 or 4: a shift
+            s = 1
+        elif k == 0x4000:
+            s = 0
+        else:
+            s = 2
+        x = q[0]
+        y = q[1]
+        w = q[2]
+        h = q[3]
+        ox = q[4] + 2           # (a sum just under a whole number is that number)
+        oy = q[5] + 2
+        q[0] = ((x << s) + ox) >> 14
+        q[1] = ((y << s) + oy) >> 14
+        q[2] = (((x + w) << s) + ox) >> 14
+        q[3] = (((y + h) << s) + oy) >> 14
+        if w == 0 or h == 0:
+            return 0
+        return 1
+
+    @micropython.viper
+    def _poly(buf, n: int, pts, i: int, j: int) -> int:
+        p = ptr8(buf)
+        q = ptr32(pts)
+        p[n] = 8
+        p[n + 1] = (j - i) >> 1
+        n += 2
+        while i < j:
+            x = q[i]
+            y = q[i + 1] >> 1
+            if x < -32000:
+                x = -32000
+            elif x > 32000:
+                x = 32000
+            if y < -32000:
+                y = -32000
+            elif y > 32000:
+                y = 32000
+            p[n] = x
+            p[n + 1] = x >> 8
+            p[n + 2] = y
+            p[n + 3] = y >> 8
+            n += 4
+            i += 2
+        return n
+
+    @micropython.viper
+    def _top(pts, i: int, j: int) -> int:
+        q = ptr32(pts)
+        best = 32000
+        i += 1
+        while i < j:
+            y = q[i] >> 1
+            if y < best:
+                best = y
+            i += 2
+        if best < -32000:
+            best = -32000
+        return best
+
+    # buf[a:b] = data also moves the rest of buf (onto itself): 0.9 ms each time in a buffer
+    # this long. So everything goes in through these.
+    @micropython.viper
+    def _copy(buf, n: int, data, size: int) -> int:
+        p = ptr8(buf)
+        q = ptr8(data)
+        i = 0
+        while i < size:
+            p[n] = q[i]
+            n += 1
+            i += 1
+        return n
+
+    @micropython.viper
+    def _text(buf, n: int, data, size: int) -> int:
+        p = ptr8(buf)
+        q = ptr8(data)
+        i = 0
+        while i < size:
+            c = q[i]
+            if c < 32 or c > 126:
+                c = 63
+            p[n] = c
+            n += 1
+            i += 1
+        return n
+
+    @micropython.viper
+    def _cmd(buf, n: int, op: int, a: int, b: int, c: int, d: int) -> int:
+        p = ptr8(buf)
+        p[n] = op
+        p[n + 1] = a
+        p[n + 2] = a >> 8
+        p[n + 3] = b
+        p[n + 4] = b >> 8
+        p[n + 5] = c
+        p[n + 6] = c >> 8
+        p[n + 7] = d
+        p[n + 8] = d >> 8
+        return n + 9
 
     @micropython.viper
     def _sum(buf, start: int, end: int) -> int:
@@ -215,6 +384,8 @@ if sys.implementation.name == "micropython":
         return n + 9
 else:
     _sum, _lines, _box, _near = _sum_py, _lines_py, _box_py, _near_py
+    _copy, _text, _cmd = _copy_py, _text_py, _cmd_py
+    _rect, _poly, _top = _rect_py, _poly_py, _top_py
 
 
 def _lim(v):
@@ -245,6 +416,8 @@ class Ctx:
         self.fixed = False          # the palette was given by number: colours aren't added
         self._path = array("i", bytes(2048))  # the lines: x, then y * 2 + 1 to draw to it, + 0 to move
         self._k = 0                 # how much of it is used
+        self._f = array("f", bytes(28))     # the rectangle: x, y, w, h, ox, oy, scale (_rect)
+        self._px = array("i", bytes(28))    # and in pixels
         self._maps = ({}, {})       # each bank: colour (r, g, b) -> number
         self._lists = ([], [])      # and the colours, by number
         self._ints = (bytearray(48), bytearray(48))     # the same, 0-255
@@ -259,6 +432,8 @@ class Ctx:
     def start(self, clear=True):
         self.n = 8
         self._ink = -1
+        self._pen_rgb = None        # what the ink was last set for, and in which bank
+        self._pen_bank = 0
         self._rgb = (1, 1, 1)
         self._panel = False
         self._k = 0
@@ -292,9 +467,12 @@ class Ctx:
 
     def _put(self, data):
         n = self.n
-        end = n + len(data)
-        self.buf[n:end] = data
-        self.n = end
+        size = len(data)
+        if size < 300:
+            self.n = _copy(self.buf, n, data, size)
+        else:                       # a view of just this part: nothing after it to move
+            self.n = end = n + size
+            memoryview(self.buf)[n:end][:] = data
 
     def _need(self, size=0):
         """Room for the next command, and size bytes more."""
@@ -319,11 +497,12 @@ class Ctx:
         struct.pack_into("<HH", self.buf, 4, n - 8, _sum(self.buf, 8, n))
         return memoryview(self.buf)[:n]
 
-    def still(self, name, draw):
-        """draw() makes a part that never changes: it is
+    def still(self, name, draw, key=None):
+        """draw() makes a part that never changes, or only when key does: it is
         packed once, then only copied. Its place and scale must be the same each time."""
         kept = self._still.get(name)
-        if kept is not None and kept[1] == (self._lists[0][:kept[2]], self._lists[1][:kept[3]]):
+        lists = self._lists             # (only ever added to; a fresh start makes new ones)
+        if kept is not None and kept[5] == key and (kept[4] is lists or kept[1] == (lists[0][:kept[2]], lists[1][:kept[3]])):
             self._need(len(kept[0]))
             self._put(kept[0])
             self._ink = -1
@@ -335,7 +514,10 @@ class Ctx:
         self._ink = -1
         if self.n > n:              # (not if it went in two lists)
             a, b = len(self._lists[0]), len(self._lists[1])
-            self._still[name] = (bytes(self.buf[n:self.n]), (list(self._lists[0]), list(self._lists[1])), a, b)
+            if len(self._still) > 60:
+                self._still.clear()
+            self._still[name] = (bytes(self.buf[n:self.n]), (list(self._lists[0]), list(self._lists[1])), a, b, self._lists,
+                                 key)
 
     # ---- colours ----------------------------------------------------------------
     @micropython.native
@@ -378,6 +560,10 @@ class Ctx:
     def _pen(self, y):
         """The colour for something whose top is at pixel y."""
         bank = 1 if y >= self.split_at else 0
+        if self._rgb is self._pen_rgb and bank == self._pen_bank and self._ink >= 0:
+            return
+        self._pen_rgb = self._rgb
+        self._pen_bank = bank
         i = self._maps[bank].get(self._rgb)
         if i is None:
             i = self._colour(self._rgb, bank)
@@ -407,8 +593,9 @@ class Ctx:
 
     def clip(self, x, y, w, h):
         """Draw only inside this part of the monitor, in its pixels."""
-        self._need()
-        self._put(struct.pack("<Bhhhh", 4, x, y, x + w, y + h))
+        if self.n > _FULL:
+            self._need()
+        self.n = _cmd(self.buf, self.n, 4, x, y, x + w, y + h)
         return self
 
     def no_clip(self):
@@ -458,7 +645,12 @@ class Ctx:
 
     @micropython.native
     def rectangle(self, x, y, w, h):
-        self._shape = (x, y, w, h)
+        f = self._f
+        f[0] = x
+        f[1] = y
+        f[2] = w
+        f[3] = h
+        self._shape = True
         return self
 
     def arc(self, x, y, r, a0, a1, d=0):
@@ -470,17 +662,24 @@ class Ctx:
         if self.n > _FULL:
             self._need()
         sh = self._shape
-        if sh is not None and len(sh) == 4:
+        if sh is True:
+            f = self._f
             k = self.scale
-            x, y, w, h = sh
-            x0, y0 = int(x * k + self.ox), int(y * k + self.oy)
-            if w and h:
+            if k != 2 and k != 1 and k != 4:    # (_rect knows these)
+                for i in (0, 1, 2, 3):
+                    f[i] *= k
+                k = 1
+            f[4] = self.ox
+            f[5] = self.oy
+            f[6] = k
+            q = self._px
+            if _rect(f, q):
                 if self._panel:
                     op = 11
                 else:
                     op = 6
-                    self._pen(y0)
-                self.n = _box(self.buf, self.n, op, x0, y0, int((x + w) * k + self.ox), int((y + h) * k + self.oy))
+                    self._pen(q[1])
+                self.n = _box(self.buf, self.n, op, q[0], q[1], q[2], q[3])
         elif sh is not None:
             x, y, r, a0, a1 = sh
             if abs(a1 - a0) >= TAU - 0.001:
@@ -500,18 +699,45 @@ class Ctx:
                 while j < n and p[j + 1] & 1:
                     j += 2
                 if j - i >= 6:
-                    self._poly(i, min(j, i + 128))
+                    self._poly(i, j)
                 i = j
             self._k = 0
         self._shape = None
         return self
 
     def _poly(self, i, j):
-        self._need()
+        """The outline path[i:j]. The hexpansion takes 64 points at once: more go in pieces that
+        share the first point, which is right for a shape with no dents."""
         p = self._path
-        pts = [_lim(p[k] >> 1 if k & 1 else p[k]) for k in range(i, j)]
-        self._pen(min(pts[1::2]))
-        self._put(struct.pack("<BB%dh" % len(pts), 8, len(pts) // 2, *pts))
+        self._pen(_top(p, i, j))
+        x, y = p[i], p[i + 1]
+        while True:
+            if self.n > _FULL:
+                self._need()
+                self._pen(_top(p, i, j))
+            e = min(j, i + 128)
+            self.n = _poly(self.buf, self.n, p, i, e)
+            if e == j:
+                return
+            i = e - 4                   # the last point again, after the first
+            p[i], p[i + 1] = x, y
+
+    def shape(self, pts, n, fill, edge=None, line=0):
+        """For apps that work out their own points: pts is an array("i") of x, y * 2 (+ 1 for a
+        line from the point before), in pixels. Fills the shape through the first n numbers (128
+        at most, 0 for no fill) in fill, and draws the lines through the first line numbers
+        (1,000 at most) in edge."""
+        if self.n > _FULL - 5000:
+            self._need(5000)
+        self._panel = False
+        if n:
+            self._rgb = fill
+            self._pen(0)
+            self.n = _poly(self.buf, self.n, pts, 0, n)
+        if edge is not None and line:
+            self._rgb = edge
+            self._pen(0)
+            self.n = _lines(self.buf, self.n, pts, line, max(1, min(8, int(self.line_width * self.scale + 0.5))))
 
     def _arc(self, move=True):
         x, y, r, a0, a1 = self._shape
@@ -523,8 +749,8 @@ class Ctx:
     def stroke(self):
         sh = self._shape
         if sh is not None:
-            if len(sh) == 4:
-                x, y, w, h = sh
+            if sh is True:
+                x, y, w, h = self._f[0], self._f[1], self._f[2], self._f[3]
                 self.move_to(x, y).line_to(x + w, y).line_to(x + w, y + h).line_to(x, y + h).line_to(x, y)
             else:
                 self._arc()
@@ -552,25 +778,30 @@ class Ctx:
         return len(s) * 8 * self._text_scale() / self.scale
 
     def text(self, s):
-        data = bytes([ord(c) if 32 <= ord(c) < 127 else 63 for c in str(s)])[:255]
+        s = str(s)
+        data = s.encode()
+        if len(data) != len(s):     # letters that take more than a byte
+            data = bytes([ord(c) if ord(c) < 127 else 63 for c in s])
+        size = min(255, len(data))
         big = self._text_scale()
         k = self._k
         x, y = (self._path[k - 2], self._path[k - 1] >> 1) if k else (self.ox, self.oy)
-        w = len(data) * 8 * big
+        w = size * 8 * big
         if self.text_align == self.CENTER:
-            x -= w / 2
+            x -= w // 2
         elif self.text_align == self.RIGHT:
             x -= w
         if self.text_baseline == self.MIDDLE:
             y -= 8 * big
         elif self.text_baseline in ("bottom", "alphabetic"):
             y -= 13 * big
-        if data:
-            self._need()
+        if size:
+            if self.n > _FULL:
+                self._need()
             y = _lim(y)
             self._pen(y)
-            self._put(struct.pack("<BhhBB", 9, _lim(x), y, big, len(data)))
-            self._put(data)
+            n = _cmd(self.buf, self.n, 9, _lim(x), y, size << 8 | big, 0) - 2
+            self.n = _text(self.buf, n, data, size)
         self._k = 0
         return self
 
@@ -663,6 +894,7 @@ class Monitor:
         if colours is None:
             c._over = [True, True]
         if colours is not None:
+            c._lists = (list(c._lists[0]), list(c._lists[1]))   # (new ones: see still())
             for b in ((0, 1) if c.split_at >= H else (bank,)):
                 c._maps[b].clear()
                 c._over[b] = False
