@@ -149,6 +149,36 @@ m.blit(b"\xff\xf0" * 3, 101, 51, 3, 3)
 m.show()
 assert screen.pixel(103, 53)[0] == 255 and screen.pixel(300, 300)[0] == int(((150 // 20 + 10) % 16) / 15 * 31 + 0.5) * 255 // 31
 m.palette(None)
+# a filled shape of any number of points is whole: the firmware takes 64 at once
+for n in (63, 64, 65, 96, 127, 128, 300):
+    c.rgb(0, 0, 1).begin_path()
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        (c.line_to if i else c.move_to)(320 + 200 * math.cos(t), 240 + 200 * math.sin(t))
+    c.fill()
+    m.show()
+    for i in range(0, 360, 5):
+        t = math.radians(i)
+        assert screen.pixel(int(320 + 195 * math.cos(t)), int(240 + 195 * math.sin(t))) == (0, 0, 255), (n, i)
+        assert screen.pixel(int(320 + 205 * math.cos(t)), int(240 + 205 * math.sin(t))) == (0, 0, 0), (n, i)
+# a part kept by its key is packed again when that changes
+for key, x in ((1, 50), (1, 90), (2, 90)):
+    c.still("part", lambda: c.rgb(0, 1, 0).rectangle(x, 50, 10, 10).fill(), key)
+    m.show()
+    want = 90 if key == 2 else 50
+    assert screen.pixel(want + 5, 55) == (0, 255, 0) and screen.pixel(140 - want + 5, 55) == (0, 0, 0)
+# never more pictures than the monitor shows: a stand-in for the badge's clock, 3 ms of work each
+clock = [0]
+time.ticks_us, time.ticks_diff = lambda: clock[0], lambda a, b: a - b
+time.sleep_us = lambda us: clock.__setitem__(0, clock[0] + us)
+for _ in range(60):
+    m.show()
+    clock[0] += 3000
+assert 59 * 16667 <= clock[0] - 3000 <= 59 * 17100, clock
+before = clock[0] = clock[0] + 50000
+m.show()                            # a slow picture isn't held up
+assert clock[0] == before
+del time.ticks_us, time.ticks_diff, time.sleep_us
 assert monitor._sum(bytes(range(256)) * 9, 3, 2000) == monitor._sum_py(bytes(range(256)) * 9, 3, 2000)
 if len(sys.argv) > 1:
     screen.png(sys.argv[1])
