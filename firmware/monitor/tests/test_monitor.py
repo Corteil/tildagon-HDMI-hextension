@@ -161,6 +161,16 @@ for n in (63, 64, 65, 96, 127, 128, 300):
         t = math.radians(i)
         assert screen.pixel(int(320 + 195 * math.cos(t)), int(240 + 195 * math.sin(t))) == (0, 0, 255), (n, i)
         assert screen.pixel(int(320 + 205 * math.cos(t)), int(240 + 205 * math.sin(t))) == (0, 0, 0), (n, i)
+# a line that starts below the split and goes up past it has the top part's colour there (a laser
+# from behind a dashboard was drawn in one the top part didn't have: black)
+m.split(360)
+for i in range(1, 9):
+    c.rgb(0, i / 10, i / 10).rectangle(i * 20, 400, 10, 10).fill()
+c.rgb(1, 0, 1).begin_path()
+c.move_to(200, 380).line_to(200, 180).move_to(300, 380).line_to(300, 180).stroke()
+m.show()
+assert screen.pixel(200, 280) == screen.pixel(300, 280) == (255, 0, 255), screen.pixel(200, 280)
+m.split(480)
 # a part kept by its key is packed again when that changes
 for key, x in ((1, 50), (1, 90), (2, 90)):
     c.still("part", lambda: c.rgb(0, 1, 0).rectangle(x, 50, 10, 10).fill(), key)

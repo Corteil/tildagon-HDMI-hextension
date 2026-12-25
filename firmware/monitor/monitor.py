@@ -767,7 +767,7 @@ class Ctx:
             while i < k:                # in runs that fit a list: a run is at most 1,000 numbers
                 j = min(k, i + 1000)
                 self._need(4100)
-                self._pen(p[1] >> 1)
+                self._pen(_top(p, i, j))
                 self.n = _lines(self.buf, self.n, memoryview(p)[i:j], j - i, width)
                 i = j if j == k else j - 2      # the last point again: where the next starts
             self._k = 0
