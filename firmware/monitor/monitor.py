@@ -85,7 +85,36 @@ def _box_py(buf, n, op, x0, y0, x1, y1):
     return n + 9
 
 
+def _near_py(p, n, r, g, b):
+    """The nearest of the n colours in p (3 bytes each) to r, g, b: how far << 4 | its number."""
+    best = 1 << 26
+    for i in range(n):
+        x, y, z = p[i * 3] - r, p[i * 3 + 1] - g, p[i * 3 + 2] - b
+        best = min(best, (3 * x * x + 6 * y * y + z * z) << 4 | i)
+    return best
+
+
 if sys.implementation.name == "micropython":
+    @micropython.viper
+    def _near(buf, n: int, r: int, g: int, b: int) -> int:
+        p = ptr8(buf)
+        best = 1 << 26
+        i = 0
+        k = 0
+        while i < n:
+            x = p[k] - r
+            y = p[k + 1] - g
+            z = p[k + 2] - b
+            d = 3 * x * x
+            d += 6 * y * y
+            d += z * z
+            d = (d << 4) | i
+            if d < best:
+                best = d
+            i += 1
+            k += 3
+        return best
+
     @micropython.viper
     def _sum(buf, start: int, end: int) -> int:
         p = ptr8(buf)
@@ -185,7 +214,7 @@ if sys.implementation.name == "micropython":
         p[n + 8] = y1 >> 8
         return n + 9
 else:
-    _sum, _lines, _box = _sum_py, _lines_py, _box_py
+    _sum, _lines, _box, _near = _sum_py, _lines_py, _box_py, _near_py
 
 
 def _lim(v):
@@ -218,6 +247,7 @@ class Ctx:
         self._k = 0                 # how much of it is used
         self._maps = ({}, {})       # each bank: colour (r, g, b) -> number
         self._lists = ([], [])      # and the colours, by number
+        self._ints = (bytearray(48), bytearray(48))     # the same, 0-255
         self._new = [0, 0]          # how many of each the monitor has been sent
         self._over = [False, False] # more colours were wanted than there are: start afresh
         self._old = None            # what was put aside then, for keep()
@@ -237,10 +267,11 @@ class Ctx:
         # and then in case a picture was lost.
         if clear:
             self._old = None
-            if not self.fixed and (self._over[0] or self._over[1] or not self._maps[0]):
-                self._old = (self._maps, self._lists, self._new)
+            if not self.fixed and (self._over[0] or self._over[1] or not self._lists[0]):
+                self._old = (self._maps, self._lists, self._new, self._ints)
                 self._maps = ({}, {})
                 self._lists = ([], [])
+                self._ints = (bytearray(48), bytearray(48))
                 self._new = [0, 0]
                 self._over = [False, False]
                 self._colour((0, 0, 0), 0)      # number 0 is black: the background
@@ -249,7 +280,7 @@ class Ctx:
             if self._count & 63 == 0:
                 self._new = [0, 0]
         elif self._old is not None:             # keep(): the last picture's colours after all
-            self._maps, self._lists, self._new = self._old
+            self._maps, self._lists, self._new, self._ints = self._old
             self._old = None
         self._put(b"\x03\x00" if clear else b"\x0d")
         self._put(struct.pack("<BH", 2, self.split_at))
@@ -321,22 +352,26 @@ class Ctx:
         return self
 
     def _colour(self, rgb, bank):
-        i = self._maps[bank].get(rgb)
-        if i is None:
-            colours = self._lists[bank]
-            c = tuple([min(1.0, max(0.0, v)) for v in rgb])
-            if len(colours) < 16 and not self.fixed:
-                i = len(colours)
+        """The number of a colour not seen before. One very like it does (shades made by sums
+        would soon use up all 16), or the nearest if there are no more."""
+        colours = self._lists[bank]
+        ints = self._ints[bank]
+        c = tuple([min(1.0, max(0.0, v)) for v in rgb])
+        r, g, b = int(c[0] * 255), int(c[1] * 255), int(c[2] * 255)
+        n = len(colours)
+        near = _near(ints, n, r, g, b)
+        i = near & 15
+        if n < 16 and not self.fixed:
+            if near >> 4 > (3 * r * r + 6 * g * g + b * b) >> 8 or not n:
+                i = n
                 colours.append(c)
-            else:
-                self._over[bank] = not self.fixed
-                best = 99.0
-                i = 0
-                for k, o in enumerate(colours):
-                    d = 3 * (o[0] - c[0]) ** 2 + 6 * (o[1] - c[1]) ** 2 + (o[2] - c[2]) ** 2
-                    if d < best:
-                        best, i = d, k
-            self._maps[bank][rgb] = i
+                ints[n * 3], ints[n * 3 + 1], ints[n * 3 + 2] = r, g, b
+        elif not self.fixed and near >> 4 > (3 * r * r + 6 * g * g + b * b) >> 7:
+            self._over[bank] = True
+        m = self._maps[bank]
+        if len(m) > 200:            # shades that never come again
+            m.clear()
+        m[rgb] = i
         return i
 
     @micropython.native
@@ -632,6 +667,9 @@ class Monitor:
                 c._maps[b].clear()
                 c._over[b] = False
                 c._lists[b][:] = [tuple(rgb) for rgb in colours[:16]]
+                for i, rgb in enumerate(c._lists[b]):
+                    for j in (0, 1, 2):
+                        c._ints[b][i * 3 + j] = int(min(1.0, max(0.0, rgb[j])) * 255)
                 c._new[b] = 0
         c.start()
 
