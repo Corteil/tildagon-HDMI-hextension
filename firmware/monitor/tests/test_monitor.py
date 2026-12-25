@@ -167,6 +167,18 @@ for key, x in ((1, 50), (1, 90), (2, 90)):
     m.show()
     want = 90 if key == 2 else 50
     assert screen.pixel(want + 5, 55) == (0, 255, 0) and screen.pixel(140 - want + 5, 55) == (0, 0, 0)
+# never more pictures than the monitor shows: a stand-in for the badge's clock, 3 ms of work each
+clock = [0]
+time.ticks_us, time.ticks_diff = lambda: clock[0], lambda a, b: a - b
+time.sleep_us = lambda us: clock.__setitem__(0, clock[0] + us)
+for _ in range(60):
+    m.show()
+    clock[0] += 3000
+assert 59 * 16667 <= clock[0] - 3000 <= 59 * 17100, clock
+before = clock[0] = clock[0] + 50000
+m.show()                            # a slow picture isn't held up
+assert clock[0] == before
+del time.ticks_us, time.ticks_diff, time.sleep_us
 assert monitor._sum(bytes(range(256)) * 9, 3, 2000) == monitor._sum_py(bytes(range(256)) * 9, 3, 2000)
 if len(sys.argv) > 1:
     screen.png(sys.argv[1])

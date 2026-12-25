@@ -9,6 +9,8 @@
         screen.show()                      # send the picture; nothing shows before this
                                            # back to the mirror here, also after an error
 
+The monitor shows 60 pictures a second, so show() waits when it is called sooner than that.
+
 Each picture starts black. Begin one with screen.keep() to change part of the last instead.
 
 The top of the screen and the rest can have 16 colours each: screen.split(360). Colours are
@@ -27,6 +29,7 @@ anything else on SPI2 can't share it. It needs draw mode in the hexpansion's fir
 import math
 import struct
 import sys
+import time          # (once: an import in show() searches the badge's storage each time)
 from array import array
 
 try:
@@ -36,6 +39,7 @@ except ImportError:     # a computer: the tests
         native = staticmethod(lambda f: f)
 
 W, H = 640, 480
+_GAP = 17000            # us between pictures: the monitor shows 60 a second, each one in turn
 _ADDR, _STATUS, _MODE = 0x50, 0x8020, 0x22
 _VID, _PID = 0x1969, 0x4544
 _BAUD = 10_000_000
@@ -816,6 +820,8 @@ def find_port():
 
 
 class Monitor:
+    _shown = None       # when the last picture went (ticks_us)
+
     def __init__(self, port=None, spi_id=1):
         from machine import I2C
         if port is None:
@@ -873,9 +879,20 @@ class Monitor:
         self.ctx.again()
 
     def show(self):
-        """Show the picture, and start the next on black."""
+        """Show the picture, and start the next on black. Waits until 1/60 s after the last one:
+        the hexpansion skips none, so more than that would queue there and be seen late."""
+        self._pace()
         self._send(self.ctx.finish())
         self.ctx.start()
+
+    def _pace(self):
+        if not hasattr(time, "ticks_us"):       # a computer
+            return
+        if self._shown is not None:
+            wait = _GAP - time.ticks_diff(time.ticks_us(), self._shown)
+            if 0 < wait <= _GAP:
+                time.sleep_us(wait)
+        self._shown = time.ticks_us()
 
     def keep(self):
         """Start this picture from the last one shown, to change part of it. Call it first."""
