@@ -59,7 +59,8 @@ schematic is drafted in `hardware/`, and board layout is in progress (see
 | `hdmi-mirror-plan.md` | Implementation notes for switching to hazanjon's real `attach_mirror()` protocol (SPI mode, byte order, per-port pin overrides). Completed; kept for reference. |
 | `hdmi-text-mode-plan.md` | Plan for an 80×30 text mode. Steps 1 and 2 work on a Pico 2. |
 | `combined-firmware-plan.md` | Design and test results for mirror and text mode in one firmware (`pico2-v7`). |
-| `firmware/common/` | Text mode code (drawing, commands, fonts) shared by the firmwares that use it. |
+| `firmware/common/` | Text and monitor mode code (drawing, commands, fonts) shared by the firmwares that use it. |
+| `firmware/monitor/` | `monitor.py`, for badge apps that draw on the whole monitor ([monitor mode](#monitor-mode-added-251226)), and its tests. |
 | `firmware/text-test/` | Text-only test firmware (I2C or SPI), and the badge side of text mode: `badge/textmode.py` and the Text Demo app. |
 | `HISTORY.md` | The full design journal — rationale, bench measurements, BOM, costing, risk register, phase plan. Read this for *why*, not *what's true now*. |
 | `hardware/` | KiCad 10 project for the hexpansion PCB (schematic v0.1 done, layout in progress), `lib/jlc.*` (JLCPCB/LCSC symbols, footprints and 3D models), and `hexpansion_bom.xlsx`, the JLCPCB assembly BOM tracker. |
@@ -323,6 +324,43 @@ with TextMode() as screen:            # the monitor changes to text
 - **Never send text commands to `pico2-v6` or older:** they overwrite the ID data until the next reset.
   `textmode.py` checks first.
 - Design and test results: [`combined-firmware-plan.md`](combined-firmware-plan.md).
+
+### Monitor mode (added 25/12/26)
+
+From `pico2-v8` a badge app can draw on the whole monitor, 640 x 480 in 16 colours, with the badge's
+own drawing calls. The mirror comes back when it finishes, and is still what you get at boot and
+after every reset. Copy [`monitor.py`](firmware/monitor/monitor.py) into the app's folder:
+
+```python
+from .monitor import Monitor
+
+with Monitor() as screen:              # the monitor changes from the mirror to this
+    ctx = screen.ctx                   # in monitor pixels: 0, 0 is the top left
+    ctx.rgb(0, 1, 0).rectangle(20, 20, 200, 60).fill()
+    ctx.font_size = 24
+    ctx.rgb(1, 1, 1).move_to(20, 120).text("Hello")
+    screen.show()                      # send the picture; nothing shows before this
+                                       # back to the mirror here, also after an error
+```
+
+- **It needs the badge firmware with HDMI support**, as the mirror does. The badge's ordinary firmware
+  can't send the pictures; text mode works there.
+- **Each picture starts black.** Call `screen.keep()` first to change part of the last one instead.
+- **What `ctx` has:** `rgb`, `rgba`, `rectangle`, `arc`, `move_to`, `line_to`, `close_path`, `fill`, `stroke`, `text`,
+  `text_width`, `clip`, `translate`, `save` and `restore`. It is a small part of the badge's own ctx: no curves,
+  images or gradients, and see-through fills are only roughly so.
+- **Colours:** 16 at a time, chosen as you use them; past 16, the nearest is taken. `screen.split(360)` gives the
+  part from line 360 down 16 of its own, for a dashboard, say. `screen.palette([...])` sets them by hand.
+- **Your own framebuffer:** draw in MicroPython's `framebuf.GS4_HMSB` format and send all or part of it with
+  `screen.blit(buffer, x, y, w, h)`, then `screen.show()`.
+- **Speed:** the monitor shows 60 pictures a second, and `show()` waits if it is called sooner. Measured on a 2026
+  badge: 300 lines 32 pictures a second, a 160 x 120 part of a framebuffer 63, a whole framebuffer about 5.
+- **SPI:** the pictures use the mirror's wires and the badge's second SPI bus, so an SD card in SPI mode can't be
+  used while it is open. SD 1-bit mode is all right.
+- `monitor.py` checks for this firmware before it writes anything, and says so if it is too old.
+- The commands sent are listed in [`draw_list.h`](firmware/common/draw_list.h), and byte `0x22` of the emulated EEPROM
+  chooses the mode (2). Status is at I2C address `0x8020`.
+- [Ace: HDMI](https://github.com/Corteil/ace_commander/tree/main/hosts/hdmi) is a whole game that uses it.
 
 ### Manual method (fallback)
 
