@@ -145,8 +145,8 @@ back to the mirror when they finish. See
 it in an app, and a demo to try.
 
 From `pico2-v8` badge apps can also **draw** on the whole monitor, 640 x 480 in 16 colours. See
-[monitor mode](https://github.com/Corteil/tildagon-HDMI-hextension#monitor-mode-added-251226). It needs the badge
-firmware with HDMI support, as the mirror does; text mode works on the badge's ordinary firmware too.
+[monitor mode](https://github.com/Corteil/tildagon-HDMI-hextension#monitor-mode-added-251226). Like text
+mode, it works on the badge's ordinary firmware too; only the mirror needs the firmware with HDMI support.
 
 If `LS_A` isn't wired to `RUN`, or the automatic reset misses, use the
 **manual method**:

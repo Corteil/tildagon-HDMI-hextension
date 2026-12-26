@@ -343,8 +343,8 @@ with Monitor() as screen:              # the monitor changes from the mirror to 
                                        # back to the mirror here, also after an error
 ```
 
-- **It needs the badge firmware with HDMI support**, as the mirror does. The badge's ordinary firmware
-  can't send the pictures; text mode works there.
+- **It works on the badge's ordinary firmware too:** tried on one badge with v2.2.1-rc1, playing Ace: HDMI (build 284).
+  Only the mirror needs the badge firmware with HDMI support, so without it there is no mirror to come back to.
 - **Each picture starts black.** Call `screen.keep()` first to change part of the last one instead.
 - **What `ctx` has:** `rgb`, `rgba`, `rectangle`, `arc`, `move_to`, `line_to`, `close_path`, `fill`, `stroke`, `text`,
   `text_width`, `clip`, `translate`, `save` and `restore`. It is a small part of the badge's own ctx: no curves,
