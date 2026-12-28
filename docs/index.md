@@ -95,8 +95,8 @@ involved, the 5 V pad stays unpowered.
    the copy finishes.
 4. Unplug the USB cable.
 
-The current release is `pico2-v8`. Its checksum is
-`c128729142b9ae8018f291ba74178d21f1377538cfa9417e4b4d06b3babe436e`.
+The current release is `pico2-v9`. Its checksum is
+`dbd9060230561060c30eb7255b6df14f522697556a70f063d7e787fb398c12b7`.
 
 ## 4. First run
 
@@ -147,6 +147,9 @@ it in an app, and a demo to try.
 From `pico2-v8` badge apps can also **draw** on the whole monitor, 640 x 480 in 16 colours. See
 [monitor mode](https://github.com/Corteil/tildagon-HDMI-hextension#monitor-mode-added-251226). Like text
 mode, it works on the badge's ordinary firmware too; only the mirror needs the firmware with HDMI support.
+
+From `pico2-v9` badge apps can also show **full-colour photos** on the whole monitor. See
+[picture mode](https://github.com/Corteil/tildagon-HDMI-hextension#picture-mode-added-281226).
 
 If `LS_A` isn't wired to `RUN`, or the automatic reset misses, use the
 **manual method**:

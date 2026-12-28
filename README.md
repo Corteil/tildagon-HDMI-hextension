@@ -148,7 +148,7 @@ CK = GP14/15, "+" on the even GPIO).
 A step-by-step hardware build and flashing guide for this variant is in
 [`docs/index.md`](docs/index.md), also published at
 <https://corteil.github.io/tildagon-HDMI-hextension/>. A prebuilt UF2 is on the
-[`pico2-v8` release](https://github.com/Corteil/tildagon-HDMI-hextension/releases/tag/pico2-v8).
+[`pico2-v9` release](https://github.com/Corteil/tildagon-HDMI-hextension/releases/tag/pico2-v9).
 
 Notes from bring-up:
 
@@ -361,6 +361,35 @@ with Monitor() as screen:              # the monitor changes from the mirror to 
 - The commands sent are listed in [`draw_list.h`](firmware/common/draw_list.h), and byte `0x22` of the emulated EEPROM
   chooses the mode (2). Status is at I2C address `0x8020`.
 - [Ace: HDMI](https://github.com/Corteil/ace_commander/tree/main/hosts/hdmi) is a whole game that uses it.
+
+### Picture mode (added 28/12/26)
+
+From `pico2-v9` a badge app can show a photo on the whole monitor, 640 x 480 in up to 65,536 colours. It
+is sent once and stays until the next one. The mirror comes back when the app finishes, and is still what
+you get at boot and after every reset.
+
+First make a copy of each photo for the monitor, on a computer with Python, numpy and Pillow:
+
+```sh
+python firmware/picture/make_picture.py photo.jpg      # writes photo.tdp, 154 KB, in about 5 seconds
+```
+
+Put the copy on the badge's SD card, and copy [`showpic.py`](firmware/picture/showpic.py) into the app's folder:
+
+```python
+from .showpic import Picture
+
+with Picture() as screen:              # the monitor changes from the mirror to photos
+    screen.show("/sdcard/photo.tdp")   # stays up until the next show()
+    ...                                # back to the mirror at the end, also after an error
+```
+
+- **Time:** about 0.3 s a photo from an SD card, seen as it is replaced from the top down.
+- **SPI:** photos use the mirror's wires and the badge's second SPI bus, so an SD card in SPI mode can't
+  be used while it is open. SD 1-bit mode is all right.
+- `showpic.py` checks for this firmware before it writes anything, and says so if it is too old. Byte
+  `0x22` of the emulated EEPROM chooses the mode (3), and status is at I2C address `0x8040`.
+- How it works, and the test results: [`firmware/picture`](firmware/picture/README.md).
 
 ### Manual method (fallback)
 
