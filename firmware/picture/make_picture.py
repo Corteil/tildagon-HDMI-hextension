@@ -80,8 +80,7 @@ def compress(photo):
     low, high = b.min(1), b.max(1)
     smooth = ((high - low) * 255 / MOST).max(1) < 20
     down = np.floor(low + 1e-6).astype(int)
-    up = np.minimum(np.maximum(np.ceil(high - 1e-6).astype(int), down + 1), MOST)
-    down = np.minimum(down, up - 1)
+    up = np.maximum(np.ceil(high - 1e-6).astype(int), down)     # the same if it is exact: black stays black
     swap = np.random.default_rng(1).integers(0, 2, (len(b), 3)).astype(bool)
     e0 = np.where(smooth[:, None], np.where(swap, down, up), ends[0])
     e1 = np.where(smooth[:, None], np.where(swap, up, down), ends[1])

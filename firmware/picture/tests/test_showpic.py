@@ -76,6 +76,9 @@ sys.modules["display"] = types.SimpleNamespace(detach_mirror=lambda p: board.log
                                                attach_mirror=lambda **k: board.log.append("attach"))
 time.sleep_ms = lambda ms: None
 
+for shade, word in ((0, 0), (255, 0xFFFF)):     # black sides must be black
+    flat = mp.compress(np.full((480, 640, 3), shade, "uint8"))
+    assert (mp.expand(flat) == word).all(), shade
 random.seed(4)
 blocks = [mp.compress(mp.load(p, fill)) for p in sys.argv[1:2] for fill in (True, False)]
 assert blocks, __doc__
