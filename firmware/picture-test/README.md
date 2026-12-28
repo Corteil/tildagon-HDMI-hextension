@@ -12,7 +12,7 @@ quiet, then copying memory all the time. A test takes 5 seconds, all four 20 sec
 The results are written at the bottom of the picture. `worst` must stay below 16,000 (the time four
 lines take) and `late` (rows of blocks not ready in time) must be 0. The last line should show about 60 pictures a second.
 
-    tools/make_picture.py PHOTO PHOTO        # needs numpy and Pillow; writes src/photos.h
+    ../picture/make_picture.py PHOTO PHOTO --header src/photos.h   # needs numpy and Pillow
     tests/test_picture.py PHOTO PHOTO        # checks the unpacking on this computer
     cmake -S . -B build -DHEXI_BOARD=pico2   # needs PICO_SDK_PATH
     make -C build

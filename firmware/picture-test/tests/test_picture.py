@@ -12,7 +12,7 @@ import tempfile
 import numpy as np
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, HERE + "/tools")
+sys.path.insert(0, HERE + "/../picture")
 import make_picture as mp  # noqa: E402
 
 with tempfile.TemporaryDirectory() as tmp:

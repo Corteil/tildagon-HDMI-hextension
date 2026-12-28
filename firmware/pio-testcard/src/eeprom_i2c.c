@@ -136,9 +136,12 @@ static void load_filesystem_image(void) {
 // byte received and keeps its own copy of the address; it ignores what is not a text command.
 #define TEXT_REGISTERS 0x8000
 #define DRAW_REGISTERS 0x8020
+#define PICTURE_REGISTERS 0x8040
 
 volatile uint8_t draw_status[DRAW_STATUS_BYTES] = "DRW1";
+volatile uint8_t picture_status[PICTURE_STATUS_BYTES] = "PIC1";
 static volatile int draw_read_at = -1;  // the next status byte to send, or -1: not a draw register
+static volatile int picture_read_at = -1;  // the same for picture mode's
 
 static void __not_in_flash_func(eeprom_rx)(bool first, uint8_t b) {
     if (first) rx_state = S_ADDR_HI;
@@ -150,6 +153,8 @@ static void __not_in_flash_func(eeprom_rx)(bool first, uint8_t b) {
         text_selected = addr >= TEXT_REGISTERS;
         draw_read_at = addr >= DRAW_REGISTERS && addr < DRAW_REGISTERS + DRAW_STATUS_BYTES
                            ? addr - DRAW_REGISTERS : -1;
+        picture_read_at = addr >= PICTURE_REGISTERS && addr < PICTURE_REGISTERS + PICTURE_STATUS_BYTES
+                              ? addr - PICTURE_REGISTERS : -1;
         if (addr >= HEX_EEPROM_SIZE) addr = 0;
         rx_state = S_DATA;
     } else if (!text_selected) {
@@ -185,6 +190,8 @@ static void __not_in_flash_func(i2c_slave_isr)(void) {
         hw->clr_rd_req;
         if (draw_read_at >= 0) {
             hw->data_cmd = draw_read_at < DRAW_STATUS_BYTES ? draw_status[draw_read_at++] : 0;
+        } else if (picture_read_at >= 0) {
+            hw->data_cmd = picture_read_at < PICTURE_STATUS_BYTES ? picture_status[picture_read_at++] : 0;
         } else if (text_selected) {
             hw->data_cmd = proto_i2c_read();
         } else {
@@ -243,6 +250,7 @@ void eeprom_i2c_start(void) {
 uint8_t eeprom_i2c_ctrl(void) { return *(volatile uint8_t *)&eeprom[HEX_CTRL_ADDR]; }
 bool eeprom_i2c_round_mask(void) { return *(volatile uint8_t *)&eeprom[HEX_MASK_ADDR] != 0; }
 bool eeprom_i2c_draw_mode(void) { return *(volatile uint8_t *)&eeprom[HEX_TEXT_ADDR] == 2; }
+bool eeprom_i2c_picture_mode(void) { return *(volatile uint8_t *)&eeprom[HEX_TEXT_ADDR] == 3; }
 bool eeprom_i2c_text_mode(void) { return *(volatile uint8_t *)&eeprom[HEX_TEXT_ADDR] == 1; }
 uint32_t eeprom_i2c_read_count(void) { return read_count; }
 uint32_t eeprom_i2c_write_count(void) { return write_count; }

@@ -1,5 +1,5 @@
 #include "picture.h"
-#ifdef PICO_BOARD
+#ifdef PICO_ON_DEVICE
 #include "pico.h"
 #define IN_RAM(f) __not_in_flash_func(f)
 #else
