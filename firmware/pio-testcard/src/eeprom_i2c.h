@@ -70,6 +70,12 @@ bool eeprom_i2c_draw_mode(void);
 #define DRAW_STATUS_BYTES 16
 extern volatile uint8_t draw_status[DRAW_STATUS_BYTES];
 
+// Picture mode: 0x22 = 3 shows a compressed 640x480 picture (../../common/picture_link.h), sent over
+// the mirror's SPI wires. The badge first checks for "PIC1" at 0x8040.
+bool eeprom_i2c_picture_mode(void);
+#define PICTURE_STATUS_BYTES 32
+extern volatile uint8_t picture_status[PICTURE_STATUS_BYTES];
+
 // Diagnostics: how many read/write byte events the ISR has serviced,
 // and whether the header (byte 0) has ever been read.
 uint32_t eeprom_i2c_read_count(void);
